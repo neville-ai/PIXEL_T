@@ -16,33 +16,24 @@ class AdminController:
         Query param `status` can filter by: pending, approved, rejected.
         """
         status = request.args.get('status')
-        try:
-            doctors = self.service.list_doctors(status=status)
-            return jsonify({
-                "success": True,
-                "data": doctors,
-            }), 200
-        except APIError as e:
-            # Gunakan envelope standar global (APIError.to_dict): {success:false,error:{code,message}}
-            return jsonify(e.to_dict()), e.status_code
+        doctors = self.service.list_doctors(status=status)
+        return jsonify({
+            "success": True,
+            "data": doctors,
+        }), 200
 
     def get_doctor(self, doctor_id: str):
         """GET /api/admin/doctors/:id
 
         Returns full details for a single doctor profile.
         """
-        try:
-            doctor = self.service.get_doctor(doctor_id)
-            if not doctor:
-                # Gunakan APIError standar agar diseragamkan dengan handler global error envelope.
-                raise APIError(code="NOT_FOUND", message="Doctor profile not found.", status_code=404)
-            return jsonify({
-                "success": True,
-                "data": doctor,
-            }), 200
-        except APIError as e:
-            # Gunakan envelope standar global (APIError.to_dict): {success:false,error:{code,message}}
-            return jsonify(e.to_dict()), e.status_code
+        doctor = self.service.get_doctor(doctor_id)
+        if not doctor:
+            raise APIError(code="NOT_FOUND", message="Doctor profile not found.", status_code=404)
+        return jsonify({
+            "success": True,
+            "data": doctor,
+        }), 200
 
     def approve_doctor(self, doctor_id: str):
         """POST /api/admin/doctors/:id/approve
@@ -50,17 +41,13 @@ class AdminController:
         Changes the doctor's account_status from 'pending' to 'approved'.
         Records the admin who performed the approval.
         """
-        try:
-            admin_user_id = g.current_user['id']
-            doctor = self.service.approve_doctor(doctor_id, admin_user_id)
-            return jsonify({
-                "success": True,
-                "data": doctor,
-                "message": "Doctor account has been approved.",
-            }), 200
-        except APIError as e:
-            # Gunakan envelope standar global (APIError.to_dict): {success:false,error:{code,message}}
-            return jsonify(e.to_dict()), e.status_code
+        admin_user_id = g.current_user['id']
+        doctor = self.service.approve_doctor(doctor_id, admin_user_id)
+        return jsonify({
+            "success": True,
+            "data": doctor,
+            "message": "Doctor account has been approved.",
+        }), 200
 
     def reject_doctor(self, doctor_id: str):
         """POST /api/admin/doctors/:id/reject
@@ -72,29 +59,21 @@ class AdminController:
         if request.is_json and request.get_json(silent=True):
             reason = request.get_json().get('reason', '') or ''
 
-        try:
-            admin_user_id = g.current_user['id']
-            doctor = self.service.reject_doctor(doctor_id, admin_user_id, reason)
-            return jsonify({
-                "success": True,
-                "data": doctor,
-                "message": "Doctor account has been rejected.",
-            }), 200
-        except APIError as e:
-            # Gunakan envelope standar global (APIError.to_dict): {success:false,error:{code,message}}
-            return jsonify(e.to_dict()), e.status_code
+        admin_user_id = g.current_user['id']
+        doctor = self.service.reject_doctor(doctor_id, admin_user_id, reason)
+        return jsonify({
+            "success": True,
+            "data": doctor,
+            "message": "Doctor account has been rejected.",
+        }), 200
 
     def get_statistics(self):
         """GET /api/admin/doctors/stats
 
         Returns aggregate counts: total, pending, approved, rejected.
         """
-        try:
-            stats = self.service.get_statistics()
-            return jsonify({
-                "success": True,
-                "data": stats,
-            }), 200
-        except APIError as e:
-            # Gunakan envelope standar global (APIError.to_dict): {success:false,error:{code,message}}
-            return jsonify(e.to_dict()), e.status_code
+        stats = self.service.get_statistics()
+        return jsonify({
+            "success": True,
+            "data": stats,
+        }), 200
