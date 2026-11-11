@@ -37,16 +37,16 @@ Browser
 
 ### 1.1 Backend
 
-1. `Backend/run.py` memanggil `create_app()`.
-2. `Backend/src/__init__.py:8-33` memuat config, CORS `/api/*`, mendaftarkan error handler, dan blueprint.
-3. `Backend/src/routes/__init__.py:6-10` mendaftarkan `health`, `analysis`, `admin` di prefix `/api`.
+1. `backend/run.py` memanggil `create_app()`.
+2. `backend/src/__init__.py:8-33` memuat config, CORS `/api/*`, mendaftarkan error handler, dan blueprint.
+3. `backend/src/routes/__init__.py:6-10` mendaftarkan `health`, `analysis`, `admin` di prefix `/api`.
 4. Model AI **tidak** dimuat saat startup; `ModelService` lazy-load saat pipeline pertama berjalan.
 
 **Status:** sesuai desain; tidak ada inisialisasi eksternal saat factory.
 
 ### 1.2 Frontend
 
-1. `Frontend/src/main.tsx` me-render `<App />`.
+1. `frontend/src/main.tsx` me-render `<App />`.
 2. `App.tsx` memasang `BrowserRouter`, `AuthProvider`, `ThemeBootstrap`, dan `AppShellSwitch`.
 3. `routes/AppRoutes.tsx` menangani route publik, protected, doctor, admin, dan 404.
 4. `AuthContext` memulihkan sesi Supabase dan memuat role/status.
@@ -127,11 +127,11 @@ Browser
 | 6 | Enqueue worker | `QUEUE_FULL` 429; hapus record + file | `:570-599` |
 | 7 | Respons | `202 {analysis_id,status:'processing'}` | `:604-607` |
 
-**Prinsip penting:** gate domain dijalankan **sebelum** storage/DB/job; ini mencegah citra non-kolonoskopi meninggalkan artefak. `run_pipeline` juga memvalidasi domain lagi (`Backend/ai/inference/pipeline.py:135`) sebagai defense-in-depth.
+**Prinsip penting:** gate domain dijalankan **sebelum** storage/DB/job; ini mencegah citra non-kolonoskopi meninggalkan artefak. `run_pipeline` juga memvalidasi domain lagi (`backend/ai/inference/pipeline.py:135`) sebagai defense-in-depth.
 
 ### 3.3 Validasi LLM
 
-- Modul: `Backend/src/services/llm_image_validator.py`.
+- Modul: `backend/src/services/llm_image_validator.py`.
 - Konfigurasi: JSON schema ketat, thinking low, `max_output_tokens=1024`, timeout 30.0 s, retry 1.
 - Fail-closed: kegagalan jaringan/timeout/kuota/respons tidak valid **tidak** meloloskan citra.
 - Error user: `MSG_LLM_SERVICE_ERROR` (konstanta tunggal).
@@ -161,7 +161,7 @@ prepare_image (512×512, ImageNet)
   → komposisi artefak PNG
 ```
 
-Bukti: `Backend/ai/inference/pipeline.py:102-155`, `segmentation.py`, `postprocessing.py`, `gradcam.py`, `model_config.py`.
+Bukti: `backend/ai/inference/pipeline.py:102-155`, `segmentation.py`, `postprocessing.py`, `gradcam.py`, `model_config.py`.
 
 ### 4.3 Progress
 

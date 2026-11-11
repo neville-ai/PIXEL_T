@@ -24,7 +24,7 @@ Tahap 10 Stage B melanjutkan hardening yang dimulai di Stage A dengan empat task
 
 ### Perubahan
 
-`Backend/src/__init__.py` dimodifikasi untuk memanggil `config_class.validate_production()` **sebelum** objek Flask dibuat:
+`backend/src/__init__.py` dimodifikasi untuk memanggil `config_class.validate_production()` **sebelum** objek Flask dibuat:
 
 ```python
 def create_app(config_class=None):
@@ -113,7 +113,7 @@ class AnalysisJobQueue:
 
 ## 4. Task C — WSGI / Gunicorn Configuration
 
-### File Baru: `Backend/gunicorn.conf.py`
+### File Baru: `backend/gunicorn.conf.py`
 
 Konfigurasi Gunicorn dengan **single-worker constraint**:
 
@@ -135,7 +135,7 @@ Queue bersifat **in-memory dan process-local**. Setiap worker Gunicorn punya que
 
 **Kesimpulan:** Satu worker adalah satu-satunya konfigurasi yang aman sampai migrasi Redis/RQ dilakukan.
 
-### File Baru: `Backend/pyproject.toml`
+### File Baru: `backend/pyproject.toml`
 
 Memisahkan dependency dengan optional group `production` (gunicorn) dan `dev`.
 
@@ -150,14 +150,14 @@ APP_ENV=production \
 SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))") \
 SUPABASE_URL=https://your-project.supabase.co \
 SUPABASE_ANON_KEY=<key> \
-gunicorn -c Backend/gunicorn.conf.py src.main:app
+gunicorn -c backend/gunicorn.conf.py src.main:app
 ```
 
 ---
 
 ## 5. Task D — Liveness & Readiness Endpoints
 
-### Perubahan: `Backend/src/routes/health.py`
+### Perubahan: `backend/src/routes/health.py`
 
 Endpoint dipisah menjadi tiga route:
 
@@ -196,7 +196,7 @@ Endpoint dipisah menjadi tiga route:
 
 ## 6. Signal Handling di `main.py`
 
-`Backend/src/main.py` menambahkan:
+`backend/src/main.py` menambahkan:
 
 1. **SIGTERM & SIGINT handler** — memanggil `job_queue.shutdown(join_timeout=30.0)` sebelum `sys.exit(0)`.
 2. **atexit fallback** — shutdown dipanggil juga saat interpreter exiting normal.
@@ -220,12 +220,12 @@ signal.signal(signal.SIGINT, _shutdown_handler)
 
 | File | Aksi | Deskripsi |
 |------|------|-----------|
-| `Backend/src/__init__.py` | **Dimodifikasi** | Tambah `validate_production()` call di `create_app()` |
-| `Backend/src/services/analysis_queue_service.py` | **Dimodifikasi** | Tambah graceful shutdown mechanism (`shutdown()`, `_shutdown_event`, `_worker_thread`) |
-| `Backend/src/main.py` | **Diperbarui** | Signal handler SIGTERM/SIGINT + atexit fallback |
-| `Backend/src/routes/health.py` | **Diperbarui** | Split ke `/api/livez`, `/api/readyz`, legacy `/api/health` |
-| `Backend/gunicorn.conf.py` | **Baru** | Konfigurasi Gunicorn single-worker |
-| `Backend/pyproject.toml` | **Baru** | Dependency management dengan optional groups |
+| `backend/src/__init__.py` | **Dimodifikasi** | Tambah `validate_production()` call di `create_app()` |
+| `backend/src/services/analysis_queue_service.py` | **Dimodifikasi** | Tambah graceful shutdown mechanism (`shutdown()`, `_shutdown_event`, `_worker_thread`) |
+| `backend/src/main.py` | **Diperbarui** | Signal handler SIGTERM/SIGINT + atexit fallback |
+| `backend/src/routes/health.py` | **Diperbarui** | Split ke `/api/livez`, `/api/readyz`, legacy `/api/health` |
+| `backend/gunicorn.conf.py` | **Baru** | Konfigurasi Gunicorn single-worker |
+| `backend/pyproject.toml` | **Baru** | Dependency management dengan optional groups |
 | `tests/backend/test_stage_b.py` | **Baru** | 23 test untuk Stage B |
 
 **Total file diubah/dibuat:** 7 file  
@@ -257,10 +257,10 @@ pytest tests/ -q
 
 | Item | Nilai | Status |
 |------|-------|--------|
-| File | `Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` | — |
+| File | `backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` | — |
 | SHA-256 | `46521ae90d12f57f77a7b9921881910b41071dbbb1eff4d2172a2c437564c581` | ✅ **Identik** |
 | Ukuran | 135.644.553 bytes | ✅ |
-| `Backend/ai/` | 29 files, tidak ada yang berubah | ✅ |
+| `backend/ai/` | 29 files, tidak ada yang berubah | ✅ |
 
 ---
 

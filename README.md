@@ -19,119 +19,101 @@ PIXEL-T adalah aplikasi web berbasis AI yang membantu dokter atau tenaga medis m
 ## 4. Repository Structure
 ```text
 PIXEL-T/
-├── README.md
-├── .gitignore
-├── .env.example
-│
-├── docs/
-│   ├── PRD_PIXEL-T_FINAL.md
-│   ├── StyleGuide.md
-│   ├── FunctionalSpecification.md
-│   ├── ModelIntegrationSpecification.md
-│   ├── APIContract.md
-│   └── DataModelSpecification.md
-│
-├── Frontend/
+├── backend/
+│   ├── src/                 # Flask routes, controllers, services, repositories, config
+│   ├── ai/                  # PIXEL-T inference and model configuration
+│   ├── pyproject.toml       # Canonical Python dependency metadata
+│   └── requirements.txt     # Development install entry point
+├── frontend/
+│   ├── src/                 # React pages, components, hooks, and utilities
 │   ├── package.json
-│   ├── vite.config.ts
-│   ├── tsconfig.json
-│   └── src/
-│       ├── assets/
-│       ├── components/
-│       │   ├── ui/
-│       │   ├── layout/
-│       │   ├── analysis/
-│       │   └── history/
-│       ├── pages/
-│       │   ├── auth/
-│       │   ├── dashboard/
-│       │   ├── analysis/
-│       │   └── history/
-│       ├── services/
-│       ├── hooks/
-│       ├── types/
-│       ├── utils/
-│       ├── routes/
-│       ├── App.tsx
-│       └── main.tsx
-│
-├── Backend/
-│   ├── requirements.txt
-│   ├── src/
-│   │   ├── __init__.py
-│   │   ├── routes/
-│   │   ├── controllers/
-│   │   ├── services/
-│   │   ├── repositories/
-│   │   ├── schemas/
-│   │   ├── models/
-│   │   ├── core/
-│   │   └── utils/
-│   └── src/main.py
-│
-│   ├── ai/
-│   ├── inference/
-│   ├── config/
-│   ├── models/
-│   │   └── .gitkeep
-│   └── README.md
-│
+│   └── vite.config.ts
 ├── database/
 │   ├── migrations/
-│   ├── seed/
 │   └── README.md
-│
-├── tests/
-│   ├── Frontend/
-│   ├── Backend/
-│   └── ai/
-│
-└── scripts/
-    ├── setup/
-    └── deployment/
+├── tests/                   # Backend, frontend, and AI tests
+├── docs/                    # Specifications, audits, and reports
+├── references/              # Thesis source material
+├── diagram-skripsi/         # Thesis diagrams
+├── scripts/tools/diagrams/  # Thesis document and diagram tools
+├── package.json             # Root-only document/diagram tooling
+└── README.md
 ```
 
 ## 5. Prasyarat
-- **Python 3.11** (backend & AI module)
-- **Node.js 18+** (frontend)
+- **Python 3.10+** (backend and AI; tested with Python 3.11)
+- **Node.js 22+** (frontend and root tooling)
 - **Git**
-- Akun **Supabase** (Auth, Postgres, Storage) — proyek Supabase aktif
+- Project **Supabase** (Auth, PostgreSQL, and Storage)
 
-## 6. Instalasi & Menjalankan (2 Terminal)
+## 6. Konfigurasi Environment
 
-### Terminal 1 — Backend (port 5000)
+Backend dan frontend memakai file environment terpisah:
+
+- Salin `backend/.env.example` menjadi `backend/.env` untuk Flask, Supabase server credentials, validasi domain, dan opsi model. Jangan pernah mengisi service-role key ke environment frontend.
+- Salin `frontend/.env.example` menjadi `frontend/.env` untuk Vite. `VITE_API_BASE_URL` adalah URL API kanonis dan harus menyertakan `/api`; `VITE_API_URL` hanya fallback kompatibilitas untuk origin lama.
+- `.env.example` di root adalah fallback backend. Preferensikan `backend/.env`; frontend tidak membaca file root tersebut.
+- Jangan commit file `.env` atau secret. `VITE_SUPABASE_ANON_KEY` memang tersedia di browser; `SUPABASE_SERVICE_ROLE_KEY` hanya untuk backend.
+
+Checkpoint model tidak disimpan di Git. Tempatkan file yang telah disediakan pada `backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth`. Tanpa `MODEL_CHECKPOINT_PATH`, aplikasi mencari checkpoint relatif terhadap lokasi modul AI. Path absolut dapat dikonfigurasi lewat environment; path relatif di-resolve dari current working directory. Contoh di bawah ini menjalankan backend dari `backend/`, sehingga nilai `ai/models/...` pada template berlaku.
+
+## 7. Instalasi dan Pengembangan
+
+### Backend (port 5000)
+
 ```bash
-cd Backend
+cd backend
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # Linux/macOS
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 
-cp .env.example .env            # lalu isi nilai sesungguhnya
+# Salin .env.example menjadi .env, lalu isi nilai yang diperlukan.
 python src/main.py
 ```
 
-Backend dapat diakses pada `http://localhost:5000` (health check: `GET /api/health`).
+`requirements.txt` memasang project dependencies beserta extras development dari `pyproject.toml`. Untuk environment produksi, jalankan dari root repository: `python -m pip install -e "backend[production]"`.
 
-### Terminal 2 — Frontend (port 5173)
+### Frontend (port 5173)
+
 ```bash
-cd Frontend
-npm install
-cp .env.example .env            # lalu isi nilai sesungguhnya
+cd frontend
+npm ci
+# Salin .env.example menjadi .env, lalu isi nilai yang diperlukan.
 npm run dev
 ```
 
-Frontend dapat diakses pada `http://localhost:5173`.
+Frontend tersedia di `http://localhost:5173`; backend menyediakan health check di `http://localhost:5000/api/health`.
 
-> **Catatan:** Model checkpoint berada di `Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` dan tidak ikut ter-clone (di-`gitignore`). Salin file checkpoint lokal sebelum menjalankan inferensi.
+## 8. Testing
 
-## 7. Arsitektur (3 Pilar)
-1. **Frontend (React + Vite + Tailwind):** UI aplikasi, autentikasi Supabase Auth, polling status analisis, tampilan hasil (mask, overlay, Grad-CAM).
-2. **Backend (Flask):** REST API (`/api/analysis`, `/api/history`, `/api/admin/*`), validasi gambar, gerbang Domain Validation (heuristik + LLM Gemini fail-closed), penanganan storage/DB Supabase, worker background inferensi.
-3. **AI Module (PyTorch):** pipeline inferensi U-Net + ResNet50 (TTA 5×5, threshold 0.55, postprocessing) + Grad-CAM + Domain Validation heuristik.
+Jalankan dari root repository:
 
-## 8. Project Status
-- **Status:** Foundation / implementation in progress (Task 01).
+```bash
+pytest -q
+```
 
-## 9. Medical Disclaimer
+Jalankan tes dan production build frontend dari `frontend/`:
+
+```bash
+npm test
+npm run build
+```
+
+Build menjalankan TypeScript project checks (`tsc -b`) sebelum Vite. Tes backend yang memakai model atau Supabase dapat memiliki skip/fixture sesuai konfigurasi lokal.
+
+Manifest Node di root hanya untuk tooling dokumen/diagram; tidak diperlukan untuk menjalankan aplikasi. Jika memakai tooling tersebut, instal dependency dari root repository dengan `npm ci`.
+
+## 9. Database dan Deployment
+
+- Skema Supabase dan urutan migration dijelaskan di [database/README.md](./database/README.md); repo tidak mengonfigurasi migration runner otomatis.
+- Contoh Gunicorn dijalankan dari root repository:
+
+  ```bash
+  gunicorn --chdir backend -c backend/gunicorn.conf.py src.main:app
+  ```
+
+- Gunicorn dikonfigurasi satu worker karena analysis queue saat ini in-memory dan process-local. Deployment multi-worker atau multi-instance memerlukan perubahan arsitektur queue yang berada di luar cakupan dokumentasi ini.
+
+## 10. Medical Disclaimer
 > **Hasil yang ditampilkan merupakan keluaran analisis model AI dan ditujukan sebagai informasi pendukung bagi tenaga medis. Hasil ini tidak dimaksudkan sebagai diagnosis medis atau pengganti penilaian profesional tenaga medis.**

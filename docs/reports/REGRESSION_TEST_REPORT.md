@@ -54,7 +54,7 @@ npm run build
 ### Hash checkpoint
 
 ```powershell
-Get-FileHash Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth -Algorithm SHA256
+Get-FileHash backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth -Algorithm SHA256
 ```
 
 ---
@@ -85,7 +85,7 @@ Get-FileHash Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth -A
 
 | Kontrak | Bukti | Hasil |
 |---|---|---|
-| `POST /api/analysis` — `FormData image` | `routes/analysis.py:11` vs `Frontend/src/utils/analysis.ts` | Konsisten |
+| `POST /api/analysis` — `FormData image` | `routes/analysis.py:11` vs `frontend/src/utils/analysis.ts` | Konsisten |
 | `GET /api/analysis/<id>` | `routes/analysis.py:29` vs `services/analysis.ts` | Konsisten |
 | `GET /api/history` | `routes/analysis.py:45` vs `services/analysis.ts` | Konsisten |
 | `DELETE /api/history/<id>` (`expectData: false`) | `routes/analysis.py:56` vs `services/analysis.ts` | Konsisten |
@@ -98,7 +98,7 @@ Get-FileHash Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth -A
 
 | Item | Nilai | Bukti |
 |---|---|---|
-| Arsitektur | U-Net + ResNet50 (`smp.Unet`) | `Backend/ai/config/model_config.py` |
+| Arsitektur | U-Net + ResNet50 (`smp.Unet`) | `backend/ai/config/model_config.py` |
 | Checkpoint SHA-256 | `46521AE9...C581` | verifikasi hash |
 | Input size | 512×512 | `model_config.py:27` |
 | Threshold | 0.55 | `model_config.py:29` |

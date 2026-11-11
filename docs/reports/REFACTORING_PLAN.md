@@ -59,17 +59,17 @@ Refactoring **tidak boleh dimulai** sebelum:
 
 | Sub-langkah | File | Perubahan yang diusulkan | Risiko |
 |---|---|---|---|
-| 1A | `Backend/src/core/auth.py` | Ekstrak helper parsing Bearer token; ketiga decorator memakainya | Rendah |
-| 1B | `Backend/src/controllers/admin_controller.py` | Samakan envelope error dengan handler global | Sedang |
-| 1C | `Backend/src/services/analysis_service.py` | Ganti `print` korelasi/timing dengan logger/helper | Rendah |
+| 1A | `backend/src/core/auth.py` | Ekstrak helper parsing Bearer token; ketiga decorator memakainya | Rendah |
+| 1B | `backend/src/controllers/admin_controller.py` | Samakan envelope error dengan handler global | Sedang |
+| 1C | `backend/src/services/analysis_service.py` | Ganti `print` korelasi/timing dengan logger/helper | Rendah |
 
 **Syarat 1A:** pesan error, status code, dan urutan validasi **identik**.  
-**Syarat 1B:** cek `Frontend/src/pages/admin/AdminDashboard.tsx` dan test; jangan mengubah kontrak jika client bergantung pada bentuk lama.  
+**Syarat 1B:** cek `frontend/src/pages/admin/AdminDashboard.tsx` dan test; jangan mengubah kontrak jika client bergantung pada bentuk lama.<br>
 **Syarat 1C:** tidak mengubah alur; correlation ID tetap.
 
 **Test:**
 ```powershell
-.venv\Scripts\python.exe -m pytest tests/Backend/test_auth.py tests/Backend/test_admin_routes.py tests/Backend/test_admin_service.py tests/Backend/test_analysis.py -x
+.venv\Scripts\python.exe -m pytest tests/backend/test_auth.py tests/backend/test_admin_routes.py tests/backend/test_admin_service.py tests/backend/test_analysis.py -x
 ```
 
 **Kriteria lulus:** semua tes backend lulus; envelope admin teruji; tidak ada error baru.
@@ -82,10 +82,10 @@ Refactoring **tidak boleh dimulai** sebelum:
 
 | Sub-langkah | File | Perubahan | Risiko |
 |---|---|---|---|
-| 2A | `Frontend/src/pages/analysis/NewAnalysis.tsx` | `PROGRESS_POLL_MAX_ATTEMPTS = 300` (~10 menit @2 s); pemisahan error server/timeout/jaringan; berhenti saat batas/unmount | **Selesai (Langkah 2)** |
-| 2B | `Frontend/src/pages/analysis/NewAnalysis.tsx` | Ekstrak komponen dropzone/preview/progress | Sedang |
-| 2C | `Frontend/src/pages/profile/DoctorProfile.tsx` | Ekstrak form/avatar/modal bila diperlukan | Sedang |
-| 2D | `Frontend/src/pages/history/History.tsx`, `AdminDashboard.tsx` | Ekstrak list row/stat/table | Sedang |
+| 2A | `frontend/src/pages/analysis/NewAnalysis.tsx` | `PROGRESS_POLL_MAX_ATTEMPTS = 300` (~10 menit @2 s); pemisahan error server/timeout/jaringan; berhenti saat batas/unmount | **Selesai (Langkah 2)** |
+| 2B | `frontend/src/pages/analysis/NewAnalysis.tsx` | Ekstrak komponen dropzone/preview/progress | Sedang |
+| 2C | `frontend/src/pages/profile/DoctorProfile.tsx` | Ekstrak form/avatar/modal bila diperlukan | Sedang |
+| 2D | `frontend/src/pages/history/History.tsx`, `AdminDashboard.tsx` | Ekstrak list row/stat/table | Sedang |
 
 **Syarat:** teks, DOM, class Tailwind, route, dan kontrak API tidak berubah.
 
@@ -107,7 +107,7 @@ npm run build
 **Rencana modul:**
 
 ```text
-Backend/src/services/analysis/
+backend/src/services/analysis/
 ├── __init__.py          # re-export AnalysisService
 ├── service.py           # facade AnalysisService
 ├── progress.py          # AnalysisProgressReporter

@@ -83,7 +83,7 @@ Kelemahan yang **tidak boleh ditiru**:
 
 ## 3. Pola Pemanggilan API
 
-**Bukti:** `Frontend/src/utils/api.ts:1-21`, `pages/analysis/index.tsx:265`, `pages/history/index.tsx:255,286`.
+**Bukti:** `frontend/src/utils/api.ts:1-21`, `pages/analysis/index.tsx:265`, `pages/history/index.tsx:255,286`.
 
 - Base URL dinormalisasi dari `VITE_API_URL`; bila kosong, gunakan path relatif.
 - Pemanggilan memakai `fetch(getApiUrl("/api/..."))`.
@@ -99,7 +99,7 @@ Kelemahan yang **tidak boleh ditiru**:
 
 ## 4. Pola Routing
 
-**Bukti:** `Frontend/src/App.tsx:146-202`.
+**Bukti:** `frontend/src/App.tsx:146-202`.
 
 - Route didefinisikan inline di `App.tsx`; tidak ada file `routes/`.
 - Guard bukan komponen route, melainkan fungsi `AnalysisRouteGuard`/`HistoryRouteGuard` (`:50-76`) yang membaca `hasActiveSession()` dan redirect ke `/`.
@@ -112,7 +112,7 @@ Kelemahan yang **tidak boleh ditiru**:
 
 ## 5. Pola Komponen dan Halaman
 
-**Bukti:** struktur `Frontend/src/components/*/index.tsx`, `pages/*/index.tsx`.
+**Bukti:** struktur `frontend/src/components/*/index.tsx`, `pages/*/index.tsx`.
 
 - Satu folder per komponen, file `index.tsx` (konvensi barrel tanpa nama file eksplisit).
 - Halaman `analysis` dan `history` masing-masing satu file besar (1297 dan 907 baris) yang mencampur UI, state, fetch, dan logika presentasi.
@@ -147,7 +147,7 @@ Kelemahan yang **tidak boleh ditiru**:
 
 ## 8. Pengelolaan Konfigurasi
 
-**Bukti:** `Backend/src/config/settings.py:1-38`, `Frontend/src/utils/api.ts:1`.
+**Bukti:** `backend/src/config/settings.py:1-38`, `frontend/src/utils/api.ts:1`.
 
 - Backend: semua env dibaca di satu file; ada helper `_parse_csv_env`.
 - Frontend: hanya `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
@@ -160,7 +160,7 @@ Kelemahan yang **tidak boleh ditiru**:
 
 ## 9. Penanganan Error
 
-**Bukti:** `Backend/src/routes/*.py` (try/except per route), `src/services/vertex_rest_client.py:46-67`, frontend `pages/*` try/catch.
+**Bukti:** `backend/src/routes/*.py` (try/except per route), `src/services/vertex_rest_client.py:46-67`, frontend `pages/*` try/catch.
 
 - Route mengembalikan `{"status":"error","message":...}` dengan status 400/401/404/500.
 - Tidak ada error handler global Flask; setiap route menduplikasi `try/except`.
@@ -173,10 +173,10 @@ Kelemahan yang **tidak boleh ditiru**:
 
 ## 10. Pengelolaan Dependency
 
-**Bukti:** `Backend/requirements.txt`, `Backend/package.json`, `Frontend/package.json`.
+**Bukti:** `backend/requirements.txt`, `backend/package.json`, `frontend/package.json`.
 
 - Backend Python: Flask, flask-cors, supabase, python-dotenv, numpy, tensorflow, opencv-python, Pillow, google-generativeai.
-- `Backend/package.json` hanya berisi `@supabase/supabase-js` (tidak jelas dipakai; kemungkinan sisa tooling).
+- `backend/package.json` hanya berisi `@supabase/supabase-js` (tidak jelas dipakai; kemungkinan sisa tooling).
 - Frontend: React 19, react-router-dom, supabase-js, lenis, react-markdown, sonner.
 - Root `package-lock.json` kosong (`packages: {}`).
 
@@ -207,7 +207,7 @@ Kelemahan yang **tidak boleh ditiru**:
 
 ## 13. Dokumentasi
 
-- LUCIT: `README.md` (4,3 KB) + `Frontend/README.md`; tidak ada dokumen API/arsitektur formal.
+- LUCIT: `README.md` (4,3 KB) + `frontend/README.md`; tidak ada dokumen API/arsitektur formal.
 - PIXEL-T: jauh lebih lengkap (`docs/PRD`, `APIContract`, `DataModelSpecification`, `StyleGuide`, dll).
 
 **Penilaian:** PIXEL-T unggul. Tidak ada yang perlu diadopsi.
@@ -217,11 +217,11 @@ Kelemahan yang **tidak boleh ditiru**:
 ## 14. Pola Keamanan
 
 **Bukti:**
-- `Backend/src/config/supabase.py:7-10` memakai **service role key** untuk semua akses.
-- `Backend/src/repositories/user_repository.py:13-50` menyimpan & membandingkan **password plaintext** (legacy).
-- `Backend/src/routes/prediction_routes.py:18-20` memeriksa `session.get("user")`.
-- `Frontend/src/utils/session.ts` menyimpan user di `localStorage` (bukan token).
-- `Backend/src/main.py:18-21` mengatur cookie `Secure/HttpOnly/SameSite`.
+- `backend/src/config/supabase.py:7-10` memakai **service role key** untuk semua akses.
+- `backend/src/repositories/user_repository.py:13-50` menyimpan & membandingkan **password plaintext** (legacy).
+- `backend/src/routes/prediction_routes.py:18-20` memeriksa `session.get("user")`.
+- `frontend/src/utils/session.ts` menyimpan user di `localStorage` (bukan token).
+- `backend/src/main.py:18-21` mengatur cookie `Secure/HttpOnly/SameSite`.
 
 **Penilaian untuk PIXEL-T:** PIXEL-T **lebih aman**: token Bearer Supabase diverifikasi server-side (`core/auth.py`), service role hanya untuk operasi tertentu, tidak menyimpan password. **Jangan meniru** pola password plaintext atau session localStorage LUCIT. Temuan ini menjadi bukti bahwa LUCIT bukan acuan keamanan.
 

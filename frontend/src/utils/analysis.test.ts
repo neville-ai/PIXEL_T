@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { supabase } from '@/utils/supabase';
-import { deleteAnalysis, listHistory } from './analysis';
+import { deleteAnalysis, listHistory, resolveApiBaseUrl } from './analysis';
 
 vi.mock('@/utils/supabase', () => ({
   supabase: {
@@ -12,6 +12,27 @@ vi.mock('@/utils/supabase', () => ({
 }));
 
 const mockedGetSession = vi.mocked(supabase.auth.getSession);
+
+describe('resolveApiBaseUrl', () => {
+  it('uses the canonical API base URL and removes trailing slashes', () => {
+    expect(
+      resolveApiBaseUrl({
+        VITE_API_BASE_URL: 'https://pixel-t.example/api/',
+        VITE_API_URL: 'https://legacy.example',
+      }),
+    ).toBe('https://pixel-t.example/api');
+  });
+
+  it('supports the legacy host-only URL during transition', () => {
+    expect(resolveApiBaseUrl({ VITE_API_URL: 'https://legacy.example/' })).toBe(
+      'https://legacy.example/api',
+    );
+  });
+
+  it('defaults to the local backend API', () => {
+    expect(resolveApiBaseUrl({})).toBe('http://localhost:5000/api');
+  });
+});
 
 function session_ok() {
   mockedGetSession.mockResolvedValue({

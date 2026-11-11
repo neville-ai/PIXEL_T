@@ -50,7 +50,7 @@ Dokumen ini merupakan pendukung audit untuk Bab VI skripsi PIXEL-T. Dokumen ini 
 | 4 | Best epoch 83, best val Dice (EMA) 0,9507, best threshold 0,55 | `research/PIXEL-T_Scenario1_Ver22_evaluation_results.csv` |
 | 5 | Grad-CAM pada `decoder.blocks.4.conv2.0`, kegagalan menggagalkan pekerjaan | `docs/CodebaseAnalysis.md`, `ai/inference/gradcam.py` |
 | 6 | 245 tes frontend lulus, 17 berkas tes | `docs/CodebaseAnalysis.md` |
-| 7 | Backend/AI tidak dapat dijalankan pada mesin audit | `docs/CodebaseAnalysis.md` |
+| 7 | backend/AI tidak dapat dijalankan pada mesin audit | `docs/CodebaseAnalysis.md` |
 
 ---
 

@@ -3,7 +3,7 @@
 **Tanggal:** 11 November 2026
 **Branch aktif:** `fitur/validasi-input`
 **HEAD:** `cbb5296`
-**Status working tree:** 3 file termodifikasi belum di-commit (`Backend/src/core/config.py`, `Backend/src/services/llm_image_validator.py`, `tests/Backend/test_llm_image_validator.py`) **pada saat inventaris (belum dihitungkan 10 file `.gitkeep`-only yang dihapus pada cleanup)**; **status terkini:** 18 file modified/deleted + 24 file untracked, staging kosong — lihat `FINAL_PROJECT_AUDIT.md` §3.
+**Status working tree:** 3 file termodifikasi belum di-commit (`backend/src/core/config.py`, `backend/src/services/llm_image_validator.py`, `tests/backend/test_llm_image_validator.py`) **pada saat inventaris (belum dihitungkan 10 file `.gitkeep`-only yang dihapus pada cleanup)**; **status terkini:** 18 file modified/deleted + 24 file untracked, staging kosong — lihat `FINAL_PROJECT_AUDIT.md` §3.
 **Sifat dokumen:** inventarisasi read-only (belum ada file proyek yang diubah/dihapus pada fase ini).
 
 ---
@@ -17,10 +17,10 @@
 | Backend | Flask 3 (application factory) | Flask 3 (module-level app) |
 | AI Framework | PyTorch (U-Net + ResNet50, `segmentation-models-pytorch`) | TensorFlow/Keras + Gemini/Vertex |
 | Database/Auth | Supabase (Postgres, Auth, Storage) | Supabase (Postgres, Auth) |
-| Struktur | `Backend/src/{routes,controllers,services,repositories,core}` + `ai/inference` | `Backend/src/{routes,controllers,services,repositories,models,config}` |
+| Struktur | `backend/src/{routes,controllers,services,repositories,core}` + `ai/inference` | `backend/src/{routes,controllers,services,repositories,models,config}` |
 | Tests | 188 pytest + 298 vitest (baseline dokumen) | Tidak ditemukan folder test |
-| Entry point FE | `Frontend/src/main.tsx` → `App.tsx` → `AppRoutes.tsx` | `Frontend/src/main.tsx` → `App.tsx` (routing inline) |
-| Entry point BE | `Backend/run.py` → `create_app()` | `Backend/src/main.py` (app global) |
+| Entry point FE | `frontend/src/main.tsx` → `App.tsx` → `AppRoutes.tsx` | `frontend/src/main.tsx` → `App.tsx` (routing inline) |
+| Entry point BE | `backend/run.py` → `create_app()` | `backend/src/main.py` (app global) |
 
 Kesimpulan awal: PIXEL-T **sudah** menerapkan layering yang serupa dengan LUCIT (routes → controllers → services → repositories → core). Perbedaan terbesar bukan pada pola layering, melainkan pada **ukuran file/service**, **duplikasi dokumen**, **folder kosong (.gitkeep)**, **artefak build/log**, dan **beberapa file utilitas root** yang bukan bagian runtime. Refactoring harus fokus pada konsistensi & pembersihan berbasis bukti, bukan menyalin struktur LUCIT.
 
@@ -36,7 +36,7 @@ WEB_PIXELT/
 ├── .gitignore                # mengabaikan .env, node_modules, .venv, model, dataset, log, LUCIT-master
 ├── .vscode/settings.json     # setting editor
 ├── README.md                 # deskripsi proyek & stack
-├── package.json              # dependency utilitas root (docx, canvas, supabase-js, ssr)
+├── package.json              # tooling root (docx, @plantuml/core); bukan runtime aplikasi
 ├── package-lock.json
 ├── generate_bab4.js          # generator dokumen BAB 4 (artefak skripsi, 53.6 KB)
 ├── render_erd.mjs            # render ERD (artefak skripsi)
@@ -47,14 +47,14 @@ WEB_PIXELT/
 ├── backend_foreground.log    # log runtime (gitignored)
 ├── backend_foreground_err.log# log runtime (gitignored)
 ├── ai/                       # modul AI/ML (PyTorch)
-├── Backend/                  # API Flask
+├── backend/                  # API Flask
 ├── database/                 # migration & SQL Supabase
 ├── diagram-skripsi/          # diagram PlantUML skripsi
 ├── docs/                     # dokumen spesifikasi & audit
-├── Frontend/                 # SPA React/Vite
+├── frontend/                 # SPA React/Vite
 ├── research/                 # notebook & hasil evaluasi model (bukti penelitian)
 ├── scripts/                  # script eksperimen/ kalibrasi/ evaluasi
-├── tests/                    # pytest Backend/AI + test frontend env safety
+├── tests/                    # pytest backend/AI + test frontend env safety
 ├── calibration_data/         # dataset kalibrasi (gitignored)
 ├── references/               # referensi (gitignored)
 ├── LUCIT-master/             # proyek referensi (gitignored, JANGAN dihapus)
@@ -78,7 +78,7 @@ LUCIT-master/
 ├── package-lock.json
 ├── .gitattributes
 ├── .vscode/settings.json
-├── Backend/
+├── backend/
 │   ├── .gitignore / .python-version / inspect_table.py
 │   ├── package.json / package-lock.json   # hanya @supabase/supabase-js
 │   ├── requirements.txt                   # UTF-16LE: Flask 3.0.0, flask-cors 4.0.0,
@@ -94,7 +94,7 @@ LUCIT-master/
 │       │             gradcam_service.py, segmentation_service.py, vertex_rest_client.py}
 │       ├── repositories/{user_repository.py, analysis_repository.py}
 │       └── models/{model_loader.py, user_schema.py}
-└── Frontend/
+└── frontend/
     ├── .env.production / .gitignore / eslint.config.js
     ├── index.html / package.json / package-lock.json
     ├── public/images/*                    # aset publik
@@ -115,14 +115,14 @@ LUCIT-master/
 
 | Pola | Bukti | Relevansi untuk PIXEL-T |
 |---|---|---|
-| Layering routes → controllers → services → repositories | `Backend/src/routes/*.py`, `controllers/*.py`, `services/*.py`, `repositories/*.py` | **Sudah diterapkan** di PIXEL-T |
-| Config terpusat dari `.env` | `Backend/src/config/settings.py:1-38` | Sudah ada `Backend/src/core/config.py` |
-| Supabase client terpusat | `Backend/src/config/supabase.py` | Sudah ada `Backend/src/core/supabase.py` |
-| `utils/api.ts` untuk normalisasi base URL API | `Frontend/src/utils/api.ts:1-21` | PIXEL-T memakai `services/analysis.ts`; bisa dipertimbangkan helper serupa |
-| Folder komponen per fitur (`components/NamaFitur/index.tsx`) | `Frontend/src/components/*/index.tsx` | PIXEL-T memakai `components/{auth,brand,layout,ui}` — sudah lebih granular |
-| Route guard berbasis session lokal | `Frontend/src/App.tsx:50-76` | PIXEL-T memakai `ProtectedRoute/AdminRoute/DoctorRoute` — lebih eksplisit |
+| Layering routes → controllers → services → repositories | `backend/src/routes/*.py`, `controllers/*.py`, `services/*.py`, `repositories/*.py` | **Sudah diterapkan** di PIXEL-T |
+| Config terpusat dari `.env` | `backend/src/config/settings.py:1-38` | Sudah ada `backend/src/core/config.py` |
+| Supabase client terpusat | `backend/src/config/supabase.py` | Sudah ada `backend/src/core/supabase.py` |
+| `utils/api.ts` untuk normalisasi base URL API | `frontend/src/utils/api.ts:1-21` | PIXEL-T memakai `services/analysis.ts`; bisa dipertimbangkan helper serupa |
+| Folder komponen per fitur (`components/NamaFitur/index.tsx`) | `frontend/src/components/*/index.tsx` | PIXEL-T memakai `components/{auth,brand,layout,ui}` — sudah lebih granular |
+| Route guard berbasis session lokal | `frontend/src/App.tsx:50-76` | PIXEL-T memakai `ProtectedRoute/AdminRoute/DoctorRoute` — lebih eksplisit |
 | Tidak ada folder test | seluruh `LUCIT-master` | **Jangan ditiru**: PIXEL-T sudah punya test suite |
-| `app = Flask(__name__)` global | `Backend/src/main.py:17` | **Jangan ditiru**: PIXEL-T sudah memakai application factory |
+| `app = Flask(__name__)` global | `backend/src/main.py:17` | **Jangan ditiru**: PIXEL-T sudah memakai application factory |
 | `tensorflow` + Vertex/Gemini + SMTP | `requirements.txt`, `services/*` | **Tidak relevan**: PIXEL-T memakai PyTorch + Gemini SDK, tanpa chatbot/email |
 
 ---
@@ -134,19 +134,19 @@ LUCIT-master/
 | Path | Isi | Fungsi |
 |---|---|---|
 | `ai/__init__.py` | kosong | marker package |
-| `Backend/ai/config/model_config.py` | 70 baris | Konfigurasi model (`MODEL_CONFIG`) dari env/YAML |
-| `Backend/ai/config/model_config.example.yaml` | 782 B | contoh konfigurasi model |
-| `Backend/ai/inference/preprocessing.py` | 28 baris | `prepare_image` (resize/normalisasi) |
-| `Backend/ai/inference/segmentation.py` | 133 baris | `predict`, `count_forward_passes`, `SegmentationResult` (U-Net+ResNet50, TTA) |
-| `Backend/ai/inference/postprocessing.py` | 126 baris | threshold 0.55, morfologi, komponen terbesar, metrik |
-| `Backend/ai/inference/gradcam.py` | 188 baris | `generate_gradcam`, `GradCAMResult` |
-| `Backend/ai/inference/domain_validator.py` | 314 baris | `ColonoscopyDomainValidator`, `DomainDecision` (heuristik domain) |
-| `Backend/ai/inference/model_service.py` | 136 baris | pemuatan model/checkpoint & device |
-| `Backend/ai/inference/pipeline.py` | 180 baris | `run_pipeline`, `PipelineResult`, fase inferensi |
-| `Backend/ai/models/` | `.gitkeep` + checkpoint 135.6 MB | checkpoint produksi (gitignored, **jangan dihapus**) |
+| `backend/ai/config/model_config.py` | 70 baris | Konfigurasi model (`MODEL_CONFIG`) dari env/YAML |
+| `backend/ai/config/model_config.example.yaml` | 782 B | contoh konfigurasi model |
+| `backend/ai/inference/preprocessing.py` | 28 baris | `prepare_image` (resize/normalisasi) |
+| `backend/ai/inference/segmentation.py` | 133 baris | `predict`, `count_forward_passes`, `SegmentationResult` (U-Net+ResNet50, TTA) |
+| `backend/ai/inference/postprocessing.py` | 126 baris | threshold 0.55, morfologi, komponen terbesar, metrik |
+| `backend/ai/inference/gradcam.py` | 188 baris | `generate_gradcam`, `GradCAMResult` |
+| `backend/ai/inference/domain_validator.py` | 314 baris | `ColonoscopyDomainValidator`, `DomainDecision` (heuristik domain) |
+| `backend/ai/inference/model_service.py` | 136 baris | pemuatan model/checkpoint & device |
+| `backend/ai/inference/pipeline.py` | 180 baris | `run_pipeline`, `PipelineResult`, fase inferensi |
+| `backend/ai/models/` | `.gitkeep` + checkpoint 135.6 MB | checkpoint produksi (gitignored, **jangan dihapus**) |
 | `ai/README.md` | 1.7 KB | dokumentasi modul AI |
 
-### 3.2 `Backend/` — API Flask
+### 3.2 `backend/` — API Flask
 
 | Path | Baris | Fungsi |
 |---|---|---|
@@ -167,11 +167,11 @@ LUCIT-master/
 | `app/core/errors.py` | 125 | `APIError` + handler error konsisten |
 | `app/core/supabase.py` | 83 | inisialisasi client Supabase (service role & anon) |
 | `app/models/`, `app/schemas/`, `app/utils/` | hanya `.gitkeep` | **folder kosong** — kandidat konsolidasi |
-| `Backend/requirements.txt` | 399 B | dependency Python |
-| `Backend/set_admin_role.py` | 3.4 KB | utilitas operasional set role admin |
-| `Backend/.env` | 532 B | secret lokal (JANGAN dibaca/diubah/di-commit) |
+| `backend/requirements.txt` | 399 B | dependency Python |
+| `backend/set_admin_role.py` | 3.4 KB | utilitas operasional set role admin |
+| `backend/.env` | 532 B | secret lokal (JANGAN dibaca/diubah/di-commit) |
 
-### 3.3 `Frontend/` — SPA React
+### 3.3 `frontend/` — SPA React
 
 | Path | Baris | Fungsi |
 |---|---|---|
@@ -231,19 +231,19 @@ Beberapa dokumen punya pasangan `.md` + `.txt` (APIContract, StyleGuide, DataMod
 | Path | Fungsi |
 |---|---|
 | `tests/conftest.py` | fixture pytest |
-| `tests/Backend/test_analysis.py` | API analisis |
-| `tests/Backend/test_auth.py` | auth & guard |
-| `tests/Backend/test_admin_routes.py`, `test_admin_service.py` | admin |
-| `tests/Backend/test_domain_validation_api.py` | regresi domain validation |
-| `tests/Backend/test_history.py` | history |
-| `tests/Backend/test_llm_image_validator.py` | Gemini gate (sedang diubah) |
-| `tests/Backend/test_repository.py` | repository |
-| `tests/Backend/test_storage_service.py` | storage |
-| `tests/Backend/test_supabase_config.py` | konfigurasi Supabase |
+| `tests/backend/test_analysis.py` | API analisis |
+| `tests/backend/test_auth.py` | auth & guard |
+| `tests/backend/test_admin_routes.py`, `test_admin_service.py` | admin |
+| `tests/backend/test_domain_validation_api.py` | regresi domain validation |
+| `tests/backend/test_history.py` | history |
+| `tests/backend/test_llm_image_validator.py` | Gemini gate (sedang diubah) |
+| `tests/backend/test_repository.py` | repository |
+| `tests/backend/test_storage_service.py` | storage |
+| `tests/backend/test_supabase_config.py` | konfigurasi Supabase |
 | `tests/ai/test_domain_validator.py`, `test_gradcam.py`, `test_model_integration.py`, `test_post_segmentation_validation.py` | AI |
 | `tests/ai/audit_domain_validator_deep.py`, `measure_real_samples_stage2.py` | script audit (bukan unit test biasa; di-ignore pada baseline pytest) |
-| `tests/Frontend/test_frontend_env_safety.py` | keamanan env FE |
-| Frontend: 19 file `*.test.ts(x)` di `Frontend/src/**` | vitest |
+| `tests/frontend/test_frontend_env_safety.py` | keamanan env FE |
+| Frontend: 19 file `*.test.ts(x)` di `frontend/src/**` | vitest |
 
 ### 3.7 `scripts/`
 
@@ -259,17 +259,17 @@ Beberapa dokumen punya pasangan `.md` + `.txt` (APIContract, StyleGuide, DataMod
 
 | Proyek | Entry point | Bukti |
 |---|---|---|
-| PIXEL-T Backend | `Backend/run.py` → `app.create_app()` | `Backend/run.py:7-15`, `Backend/src/__init__.py:8-33` |
-| PIXEL-T Frontend | `Frontend/index.html` → `Frontend/src/main.tsx` → `App.tsx` | `Frontend/src/main.tsx:1-10`, `Frontend/src/App.tsx:54-65` |
-| PIXEL-T AI | `Backend/ai/inference/pipeline.py:run_pipeline` (dipanggil `AnalysisService`) | `Backend/src/services/analysis_service.py:23,906,1118,1133` |
-| LUCIT Backend | `LUCIT-master/Backend/src/main.py` | `main.py:17-56` |
-| LUCIT Frontend | `LUCIT-master/Frontend/src/main.tsx` → `App.tsx` | `App.tsx:146-202` |
+| PIXEL-T Backend | `backend/run.py` → `app.create_app()` | `backend/run.py:7-15`, `backend/src/__init__.py:8-33` |
+| PIXEL-T Frontend | `frontend/index.html` → `frontend/src/main.tsx` → `App.tsx` | `frontend/src/main.tsx:1-10`, `frontend/src/App.tsx:54-65` |
+| PIXEL-T AI | `backend/ai/inference/pipeline.py:run_pipeline` (dipanggil `AnalysisService`) | `backend/src/services/analysis_service.py:23,906,1118,1133` |
+| LUCIT Backend | `LUCIT-master/backend/src/main.py` | `main.py:17-56` |
+| LUCIT Frontend | `LUCIT-master/frontend/src/main.tsx` → `App.tsx` | `App.tsx:146-202` |
 
 ---
 
 ## 5. Dependency Utama
 
-### 5.1 Backend PIXEL-T (`Backend/requirements.txt`)
+### 5.1 Backend PIXEL-T (`backend/requirements.txt`)
 
 - Web: `Flask>=3.0.0,<4`, `Flask-Cors>=4,<6`, `python-dotenv>=1.0`
 - Supabase: `supabase>=2.10,<3`
@@ -277,14 +277,14 @@ Beberapa dokumen punya pasangan `.md` + `.txt` (APIContract, StyleGuide, DataMod
 - Test: `pytest>=8`, `pytest-mock>=3.12`
 - **Catatan:** import `google.genai` dipakai `llm_image_validator.py`; paket `google-genai` **sudah tercantum** di `requirements.txt` sebagai `google-genai>=3.0.0,<3.1.0` (ditambahkan pada cleanup).
 
-### 5.2 Frontend PIXEL-T (`Frontend/package.json`)
+### 5.2 Frontend PIXEL-T (`frontend/package.json`)
 
-- Runtime: `react ^18.3.1`, `react-dom ^18.3.1`, `react-router-dom ^7.18.4`, `@supabase/supabase-js ^2.48.1`, `lucide-react ^0.475.0`, `sharp ^0.35.5`
+- Runtime: `react ^18.3.1`, `react-dom ^18.3.1`, `react-router-dom ^7.18.4`, `@supabase/supabase-js ^2.48.1`, `lucide-react ^0.475.0`
 - Dev: `vite ^6.1.0`, `typescript ~5.7.2`, `vitest ^5.0.2`, `@testing-library/react ^16.3.3`, `jsdom ^30.1.1`, `tailwindcss ^3.4.17`, `postcss ^8.5.2`, `autoprefixer ^10.4.20`, `@vitejs/plugin-react ^4.3.4`
 
 ### 5.3 Root (`package.json`)
 
-`@supabase/ssr`, `@supabase/supabase-js`, `canvas`, `docx` — dipakai oleh script skripsi (`generate_bab4.js`, `render_erd.mjs`, rasterize). **Bukan runtime aplikasi**, tetapi diperlukan untuk reproduksi dokumen.
+Root manifest mendeklarasikan `docx` untuk `scripts/tools/diagrams/generate_bab4.js` dan `@plantuml/core` untuk renderer PlantUML. Keduanya dev-only; Supabase JS hanya diperlukan oleh frontend. `sharp`, `canvas`, dan dependency Supabase root dihapus setelah pemeriksaan pemakaian.
 
 ### 5.4 LUCIT-master
 
@@ -312,7 +312,7 @@ Backend
    │    └─ core/auth.py (require_approved_doctor / require_admin)
    ├─ controllers/{analysis,admin}_controller.py
    ├─ services/{analysis,admin,storage,llm_image_validator}.py
-   │    └─ Backend/ai/inference/{pipeline,segmentation,preprocessing,
+   │    └─ backend/ai/inference/{pipeline,segmentation,preprocessing,
    │                      postprocessing,gradcam,domain_validator,
    │                      model_service}.py
    └─ repositories/analysis_repository.py ── Supabase Postgres
@@ -351,15 +351,15 @@ Blueprint terdaftar di `/api` (`routes/__init__.py:6-10`).
 | Kelompok | Bukti | Penilaian |
 |---|---|---|
 | `.gitkeep` (24 file total; 22 di luar `node_modules`) | scan hash identik | **Bukan duplikat kode**; penanda folder kosong |
-| Aset `Frontend/dist/assets/*` vs `Frontend/src/assets/*` | hash identik (`icon-doctor`, logo light/transparent) | `dist/` adalah hasil build → **regenerable**, bukan sumber |
-| `package.json` root vs `Frontend/package.json` | nama & isi berbeda | Bukan duplikat; root untuk tooling skripsi |
+| Aset `frontend/dist/assets/*` vs `frontend/src/assets/*` | hash identik (`icon-doctor`, logo light/transparent) | `dist/` adalah hasil build → **regenerable**, bukan sumber |
+| `package.json` root vs `frontend/package.json` | nama & isi berbeda | Bukan duplikat; root untuk tooling skripsi |
 | `docs/APIContract.md` vs `.txt` | pasangan dokumen | Duplikat format; pertahankan sampai dikonfirmasi |
 | `docs/StyleGuide.md` vs `.txt` | pasangan dokumen | idem |
 | `docs/DataModelSpecification.md` vs `.txt` | pasangan dokumen | idem |
 | `docs/ADMIN_DASHBOARD_AND_APPROVE_FORENSIC_REPORT.md` vs `.txt` | pasangan dokumen | idem |
 | `diagram-skripsi/*` vs `docs/diagrams/*` | diagram serupa (activity/sequence) | Duplikat artefak; pertahankan |
-| `Frontend/dist/index.html` vs `Frontend/index.html` | hasil build | regenerable |
-| `tests/Frontend/test_frontend_env_safety.py` | satu-satunya test Python "frontend" | bukan duplikat; menjaga keamanan env |
+| `frontend/dist/index.html` vs `frontend/index.html` | hasil build | regenerable |
+| `tests/frontend/test_frontend_env_safety.py` | satu-satunya test Python "frontend" | bukan duplikat; menjaga keamanan env |
 
 ---
 
@@ -370,9 +370,9 @@ Blueprint terdaftar di `/api` (`routes/__init__.py:6-10`).
 | Kandidat | Alasan awal | Bukti yang harus dicek |
 |---|---|---|
 | `backend_foreground.log`, `backend_foreground_err.log` | log runtime, gitignored | bukan kode; aman dibersihkan setelah konfirmasi |
-| `Frontend/dist/` | hasil build | gitignored; regenerate via `npm run build` |
-| `Frontend/tsconfig.tsbuildinfo` | cache build | gitignored; regenerate |
-| Folder `.gitkeep`-only: `Backend/src/models`, `Backend/src/schemas`, `Backend/src/utils`, `database/seed`, `Frontend/src/components/{analysis,history}`, `Frontend/src/{types,utils}`, `scripts/{deployment,setup}` | folder kosong | cek import/dynamic path sebelum konsolidasi |
+| `frontend/dist/` | hasil build | gitignored; regenerate via `npm run build` |
+| `frontend/tsconfig.tsbuildinfo` | cache build | gitignored; regenerate |
+| Folder `.gitkeep`-only: `backend/src/models`, `backend/src/schemas`, `backend/src/utils`, `database/seed`, `frontend/src/components/{analysis,history}`, `frontend/src/{types,utils}`, `scripts/{deployment,setup}` | folder kosong | cek import/dynamic path sebelum konsolidasi |
 | `test_field.puml`, `test_field.svg`, `test_render.mjs` | artefak uji render di root | cek apakah bagian bukti skripsi |
 | `generate_bab4.js`, `rasterize_erd.py`, `rasterize_svg.py`, `render_erd.mjs` | tooling skripsi | **JANGAN hapus** tanpa konfirmasi; bagian reproduksi dokumen |
 | `scripts/output/*` | hasil eksperimen | bukti penelitian; pertahankan |
@@ -384,15 +384,15 @@ Blueprint terdaftar di `/api` (`routes/__init__.py:6-10`).
 
 ## 10. File yang TIDAK BOLEH Diubah / Dihapus
 
-1. **Model & inferensi:** `Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth`, `Backend/ai/config/model_config.py`, `Backend/ai/inference/*` — jangan ubah arsitektur, checkpoint, threshold, preprocessing, TTA, postprocessing, target layer Grad-CAM.
+1. **Model & inferensi:** `backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth`, `backend/ai/config/model_config.py`, `backend/ai/inference/*` — jangan ubah arsitektur, checkpoint, threshold, preprocessing, TTA, postprocessing, target layer Grad-CAM.
 2. **Database:** seluruh `database/migrations/*.sql`, `database/verify_doctor_registration.sql` — jangan ubah schema/RLS.
-3. **Auth & keamanan:** `Backend/src/core/auth.py`, `Backend/src/core/supabase.py`, `.env` (backend & frontend), `.env.example` (kecuali penambahan key baru yang disetujui).
-4. **API contract:** path/method/response di `Backend/src/routes/*`, `Backend/src/controllers/*`, `Frontend/src/utils/*`.
-5. **Domain Validation:** `Backend/ai/inference/domain_validator.py`, `Backend/src/services/llm_image_validator.py`, gate di `analysis_service.py`.
-6. **Tests:** seluruh `tests/**` dan `Frontend/src/**/*.test.*`.
+3. **Auth & keamanan:** `backend/src/core/auth.py`, `backend/src/core/supabase.py`, `.env` (backend & frontend), `.env.example` (kecuali penambahan key baru yang disetujui).
+4. **API contract:** path/method/response di `backend/src/routes/*`, `backend/src/controllers/*`, `frontend/src/utils/*`.
+5. **Domain Validation:** `backend/ai/inference/domain_validator.py`, `backend/src/services/llm_image_validator.py`, gate di `analysis_service.py`.
+6. **Tests:** seluruh `tests/**` dan `frontend/src/**/*.test.*`.
 7. **Artefak penelitian:** `research/*`, `scripts/output/*`, `calibration_data/*`, `references/*`.
 8. **LUCIT-master/** — jangan dihapus/diubah (referensi).
-9. **Entry point & konfigurasi build:** `Backend/run.py`, `Frontend/src/main.tsx`, `Frontend/vite.config.ts`, `Frontend/tsconfig.json`, `Frontend/tailwind.config.js`, `Frontend/postcss.config.js`, `Frontend/index.html`.
+9. **Entry point & konfigurasi build:** `backend/run.py`, `frontend/src/main.tsx`, `frontend/vite.config.ts`, `frontend/tsconfig.json`, `frontend/tailwind.config.js`, `frontend/postcss.config.js`, `frontend/index.html`.
 10. **Dokumentasi skripsi:** `docs/PRD_PIXEL-T_FINAL.md`, `docs/StyleGuide.md`, `docs/FunctionalSpecification.md`, `docs/APIContract.md`, `docs/DataModelSpecification.md`, `docs/ModelIntegrationSpecification.md`, `diagram-skripsi/*`.
 
 ---
@@ -415,11 +415,11 @@ Blueprint terdaftar di `/api` (`routes/__init__.py:6-10`).
 
 ## 12. Temuan Inventaris yang Perlu Tindak Lanjut (belum diubah)
 
-1. **`google-genai` tidak tercantum di `Backend/requirements.txt`** meskipun diimpor `llm_image_validator.py`. Risiko reproducibility. → kandidat perbaikan aman (menambah dependency, bukan mengubah perilaku).
+1. **`google-genai` tidak tercantum di `backend/requirements.txt`** meskipun diimpor `llm_image_validator.py`. Risiko reproducibility. → kandidat perbaikan aman (menambah dependency, bukan mengubah perilaku).
 2. **`analysis_service.py` 1147 baris total saat ini (1029 baris non-kosong; 1145 pada HEAD `cbb5296`)** - tanggung jawab sangat luas (validasi, gate, storage, DB, queue, pipeline, progress). Kandidat pemecahan bertahap **hanya jika** dapat dibuktikan tidak mengubah perilaku; **DITUNDA** pada Tahap 7 (keputusan pengguna).
 3. **Folder kosong:** 10 direktori `.gitkeep`-only sudah dihapus pada cleanup; 22 file `.gitkeep` masih tersisa dan dipetakan — dapat dikonsolidasi/dipertahankan sesuai kebutuhan struktur target.
 4. **Duplikasi dokumen `.md`/`.txt`** — perlu konfirmasi apakah bagian skripsi.
-5. **`Frontend/dist` & `tsconfig.tsbuildinfo`** ada di working tree (gitignored) — artefak build, bukan sumber.
+5. **`frontend/dist` & `tsconfig.tsbuildinfo`** ada di working tree (gitignored) — artefak build, bukan sumber.
 6. **Log runtime di root** — artefak, bukan kode.
 7. **Root tooling skripsi** (`generate_bab4.js` dkk.) — bukan runtime; jangan dihapus tanpa konfirmasi.
 8. **Kontrak API** sudah konsisten antara `routes/*` dan `services/*.ts` (akan diverifikasi detail pada Fase 2–3).

@@ -12,18 +12,18 @@
 
 | No | File / Area | Status | Deskripsi | Kelas |
 |---|---|---|---|---|
-| 0.1 | `Backend/src/core/config.py` | M | `LLM_VALIDATION_TIMEOUT_S` default `15.0 → 30.0` | Cleanup |
-| 0.2 | `Backend/src/services/llm_image_validator.py` | M | Gemini: JSON, schema, thinking low, token 1024, retry 1, timeout 30.0 | Cleanup |
-| 0.3 | `tests/Backend/test_llm_image_validator.py` | M | Tes timeout/config + tes baru | Cleanup |
-| 0.4 | `Backend/requirements.txt` | M | Tambah `google-genai>=3.0.0,<3.1.0` | Cleanup |
+| 0.1 | `backend/src/core/config.py` | M | `LLM_VALIDATION_TIMEOUT_S` default `15.0 → 30.0` | Cleanup |
+| 0.2 | `backend/src/services/llm_image_validator.py` | M | Gemini: JSON, schema, thinking low, token 1024, retry 1, timeout 30.0 | Cleanup |
+| 0.3 | `tests/backend/test_llm_image_validator.py` | M | Tes timeout/config + tes baru | Cleanup |
+| 0.4 | `backend/requirements.txt` | M | Tambah `google-genai>=3.0.0,<3.1.0` | Cleanup |
 | 0.5 | `README.md` | M | Panduan instalasi/arsitektur 2-terminal | Cleanup |
-| 0.6 | `Backend/.env.example` | ?? | Template backend baru | Cleanup |
-| 0.7 | `Frontend/.env.example` | ?? | Template frontend baru | Cleanup |
+| 0.6 | `backend/.env.example` | ?? | Template backend baru | Cleanup |
+| 0.7 | `frontend/.env.example` | ?? | Template frontend baru | Cleanup |
 | 0.8 | `.gitignore` | — | Verifikasi saja; tidak diubah | Cleanup |
-| 1.1 | `Frontend/src/utils/analysis.ts` | M | `fetchWithTimeout`, upload timeout 90 s, `REQUEST_TIMEOUT` | Cleanup |
-| 1.2 | `Frontend/src/utils/auth.ts` | M | Hapus `getCurrentUser` | Cleanup |
-| 1.3 | `Backend/src/services/analysis_service.py` | M | Fallback timeout konsisten 30.0 | Cleanup |
-| 1.4 | Log runtime/cache | — | `backend_foreground*.log`, `.pytest_cache`, `Frontend/dist`, `Frontend/tsconfig.tsbuildinfo` | Cleanup |
+| 1.1 | `frontend/src/utils/analysis.ts` | M | `fetchWithTimeout`, upload timeout 90 s, `REQUEST_TIMEOUT` | Cleanup |
+| 1.2 | `frontend/src/utils/auth.ts` | M | Hapus `getCurrentUser` | Cleanup |
+| 1.3 | `backend/src/services/analysis_service.py` | M | Fallback timeout konsisten 30.0 | Cleanup |
+| 1.4 | Log runtime/cache | — | `backend_foreground*.log`, `.pytest_cache`, `frontend/dist`, `frontend/tsconfig.tsbuildinfo` | Cleanup |
 
 **Catatan:** file-file di atas adalah perubahan yang sudah ada pada working tree sebelum tahap laporan/rencana ini. Tahap **refactoring implementasi** belum dimulai; pada 11 Nov 2026 Tahap 7 **DISETUJUI** untuk subset **0 → 1 → 2 → 5** (Langkah 0 sedang dikerjakan, Langkah 3/4/scripts ditunda).
 
@@ -49,7 +49,7 @@
 
 ### 2.1 Dependency
 
-- `Backend/requirements.txt`: `google-genai>=3.0.0,<3.1.0`.
+- `backend/requirements.txt`: `google-genai>=3.0.0,<3.1.0`.
 - SDK diimport `llm_image_validator.py`, tes lulus, `pip check` lulus.
 
 ### 2.2 Konfigurasi/behavior non-AI
@@ -62,7 +62,7 @@
 ### 2.3 Dokumentasi/instalasi
 
 - README diperluas prasyarat/instalasi/arsitektur.
-- Template env Backend/frontend dibuat.
+- Template env backend/frontend dibuat.
 - `.gitignore` diverifikasi.
 
 ### 2.4 File cleanup
@@ -74,16 +74,16 @@
 
 | Sub | File | Perubahan | Status |
 |---|---|---|---|
-| 1A | `Backend/src/core/auth.py` | Ekstrak `_extract_bearer_token()` + `_resolve_authenticated_user()`; ketiga decorator memakainya. Pesan error, status code, urutan validasi, `g.current_user`, dan `request.user` **identik**. | Selesai — backend auth/admin 34 tes lulus |
-| 1B | `Backend/src/controllers/admin_controller.py` | Error admin memakai `APIError.to_dict()` → envelope standar `{success:false,error:{code,message}}` (5 lokasi + 404). Sukses tidak berubah; frontend hanya membaca status HTTP. | Selesai — backend 34 tes + AdminDashboard 17 tes lulus |
-| 1C | `Backend/src/services/analysis_service.py` | 19 `print()` → `logger.info/error` (termasuk `exc_info=True` untuk traceback); inline `import traceback` dihapus. Tidak mencetak token/credential. | Selesai — suite backend 145 passed/1 skipped |
+| 1A | `backend/src/core/auth.py` | Ekstrak `_extract_bearer_token()` + `_resolve_authenticated_user()`; ketiga decorator memakainya. Pesan error, status code, urutan validasi, `g.current_user`, dan `request.user` **identik**. | Selesai — backend auth/admin 34 tes lulus |
+| 1B | `backend/src/controllers/admin_controller.py` | Error admin memakai `APIError.to_dict()` → envelope standar `{success:false,error:{code,message}}` (5 lokasi + 404). Sukses tidak berubah; frontend hanya membaca status HTTP. | Selesai — backend 34 tes + AdminDashboard 17 tes lulus |
+| 1C | `backend/src/services/analysis_service.py` | 19 `print()` → `logger.info/error` (termasuk `exc_info=True` untuk traceback); inline `import traceback` dihapus. Tidak mencetak token/credential. | Selesai — suite backend 145 passed/1 skipped |
 
 ### 2.6 Perubahan Langkah 2 (Tahap 7) — batas polling NewAnalysis
 
 | Sub | File | Perubahan | Status |
 |---|---|---|---|
-| 2A | `Frontend/src/pages/analysis/NewAnalysis.tsx` | `PROGRESS_POLL_MAX_ATTEMPTS = 300` (~10 menit pada interval 2 s); polling berhenti pada status terminal, unmount, sesi habis, respons server terstruktur, atau batas maksimum. Network/timeout dicoba ulang hingga batas, bukan dianggap kegagalan segmentasi, dan tidak memicu navigasi. | Selesai — NewAnalysis 36 tes lulus |
-| 2B | `Frontend/src/utils/analysis.ts` | `REQUEST_TIMEOUT_ERROR_CODE` diekspor agar pemisahan error server vs timeout konsisten. | Selesai |
+| 2A | `frontend/src/pages/analysis/NewAnalysis.tsx` | `PROGRESS_POLL_MAX_ATTEMPTS = 300` (~10 menit pada interval 2 s); polling berhenti pada status terminal, unmount, sesi habis, respons server terstruktur, atau batas maksimum. Network/timeout dicoba ulang hingga batas, bukan dianggap kegagalan segmentasi, dan tidak memicu navigasi. | Selesai — NewAnalysis 36 tes lulus |
+| 2B | `frontend/src/utils/analysis.ts` | `REQUEST_TIMEOUT_ERROR_CODE` diekspor agar pemisahan error server vs timeout konsisten. | Selesai |
 
 **Catatan:** perubahan pada 2A–2B adalah refactoring internal frontend; tidak ada perubahan API contract, status analisis backend, tampilan UI, tampilan progres, AI/ML, DB, maupun checkpoint. Belum di-commit.
 
@@ -95,10 +95,10 @@
 
 | No | Area | Alasan |
 |---|---|---|
-| 1 | `Backend/src/services/analysis_service.py` split | Belum disetujui; risiko tinggi |
-| 2 | `Backend/src/core/auth.py` refactor | Menunggu approval; auth dilindungi |
-| 3 | `Backend/src/controllers/admin_controller.py` normalize | Menunggu approval; perlu cek FE |
-| 4 | `Frontend/src/pages/*` ekstraksi | Menunggu approval; UI berisiko |
+| 1 | `backend/src/services/analysis_service.py` split | Belum disetujui; risiko tinggi |
+| 2 | `backend/src/core/auth.py` refactor | Menunggu approval; auth dilindungi |
+| 3 | `backend/src/controllers/admin_controller.py` normalize | Menunggu approval; perlu cek FE |
+| 4 | `frontend/src/pages/*` ekstraksi | Menunggu approval; UI berisiko |
 | 5 | Archive `scripts/diagram` | Menunggu approval + path fix |
 | 6 | Konsolidasi `docs/*.md/*.txt` | Menunggu konfirmasi skripsi |
 | 7 | Hapus file tanpa bukti | Diperangi ketat |

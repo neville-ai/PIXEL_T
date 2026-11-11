@@ -23,7 +23,7 @@ Fitur inti (login, role, Supabase, API, upload, domain/Gemini validation, U-Net+
 
 | ID | Risiko | Peluang | Dampak | Mitigasi | Verifikasi |
 |---|---|---|---|---|---|
-| R-01 | `ai/` → `Backend/ai/` membuat `from ai...` gagal di satu jalur eksekusi | Rendah | Tinggi | `Backend/run.py` dan `tests/conftest.py` sudah menambahkan `Backend/` ke `sys.path`; verifikasi manual `python -c "import ai..."` dari backend. | `pytest tests/backend`, `pytest tests/ai`, jalankan `Backend/run.py` (import app) |
+| R-01 | `ai/` → `backend/ai/` membuat `from ai...` gagal di satu jalur eksekusi | Rendah | Tinggi | `backend/run.py` dan `tests/conftest.py` sudah menambahkan `backend/` ke `sys.path`; verifikasi manual `python -c "import ai..."` dari backend. | `pytest tests/backend`, `pytest tests/ai`, jalankan `backend/run.py` (import app) |
 | R-02 | Checkpoint path berubah karena `parents[1]` | Rendah | Tinggi | `checkpoint_path()` relatif `ai/models`; pindah `ai/` sebagai satu unit termasuk `models/`. | Bandingkan SHA-256 (`46521AE9...`), pastikan `checkpoint_sha256_matches()` True |
 | R-03 | Import `LogoPixelT` rusak di 3 pemakai | Rendah | Rendah | Update ketiga impor ke `@/components/ui/LogoPixelT`; grep ulang. | Vitest full + build |
 | R-04 | `statusText.contrast.test.tsx` gagal karena path `?raw` | Sedang | Rendah | Sesuaikan `'../tailwind.config.js?raw'` → `'../../tailwind.config.js?raw'`. | Vitest file terkait |
@@ -42,8 +42,8 @@ Fitur inti (login, role, Supabase, API, upload, domain/Gemini validation, U-Net+
 
 | Area | Alasan |
 |---|---|
-| `Backend/ai/models/*.pth` (isi) | Checkpoint model; SHA-256 `46521AE90D12F57F77A7B9921881910B41071DBBB1EFF4D2172A2C437564C581`. |
-| `Backend/ai/inference/*`, `Backend/ai/config/*` (logika) | Preprocessing, TTA, threshold 0.55, Grad-CAM, model loading. |
+| `backend/ai/models/*.pth` (isi) | Checkpoint model; SHA-256 `46521AE90D12F57F77A7B9921881910B41071DBBB1EFF4D2172A2C437564C581`. |
+| `backend/ai/inference/*`, `backend/ai/config/*` (logika) | Preprocessing, TTA, threshold 0.55, Grad-CAM, model loading. |
 | Autentikasi (`core/auth.py`, `AuthContext.tsx`, route guards) | Login, role, permission, session. |
 | Supabase / DB (migrasi, RLS) | Keamanan dan data. |
 | API contract & endpoint | Frontend & dokumentasi bergantung. |

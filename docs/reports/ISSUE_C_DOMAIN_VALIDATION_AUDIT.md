@@ -4,7 +4,7 @@
 **Status:** Audit & dokumentasi **hanya**. **Tidak ada** perubahan kode, prompt, threshold, provider, fallback, urutan, atau keputusan validasi yang dilakukan pada tahap ini.  
 **Scope:** Menjawab dua-duanya: (1) di mana masing-masing jalur validasi domain dipanggil, (2) apakah kedua jalur sama atau berbeda, (3) dampak keputusan, (4) kemungkinan saling melewati.
 
-> Catatan pengembangan: laporan ini dibuat di akhir Tahap 3 refactoring (ekstraksi `ImageValidationService`). Audit dilakukan pada kode yang sudah berupa tahap ekstraksi tersebut. Semua temuan berdasarkan kode aktual `Backend/src/services/*` dan `Backend/ai/inference/*`.
+> Catatan pengembangan: laporan ini dibuat di akhir Tahap 3 refactoring (ekstraksi `ImageValidationService`). Audit dilakukan pada kode yang sudah berupa tahap ekstraksi tersebut. Semua temuan berdasarkan kode aktual `backend/src/services/*` dan `backend/ai/inference/*`.
 
 ---
 
@@ -15,7 +15,7 @@ Validasi domain kolonoskopi di PixéLT memiliki dua jalur utama yang terbentuk s
 1. **Jalur A (Primary) — Batas saat unggah / API (`AnalysisService.create_analysis`)**
 2. **Jalur B (Defensif) — Batas model / inference langsung (`AnalysisService.run_segmentation` / `run_gradcam`)**
 
-Ditambah **temuan lapangan**: internal pipeline AI (`Backend/ai/inference/pipeline.py::run_pipeline`) juga memuat gerbang domain sendiri (Jalur C), sehingga alur riil produksi dapat melibatkan tiga titik pemeriksaan domain pada satu job analisis yang berjalan.
+Ditambah **temuan lapangan**: internal pipeline AI (`backend/ai/inference/pipeline.py::run_pipeline`) juga memuat gerbang domain sendiri (Jalur C), sehingga alur riil produksi dapat melibatkan tiga titik pemeriksaan domain pada satu job analisis yang berjalan.
 
 Tahap ini **tidak mengubah** perilaku ketiga jalur tersebut. Audit Isu C hanya memetakan perilaku yang sudah ada.
 
@@ -26,7 +26,7 @@ Tahap ini **tidak mengubah** perilaku ketiga jalur tersebut. Audit Isu C hanya m
 ### Jalur A — Batas ungguh / API (Primary Gate, upload path)
 
 **Lokasi implementasi (pasca-Tahap-3):**
-- `Backend/src/services/image_validation_service.py`
+- `backend/src/services/image_validation_service.py`
   - `ImageValidationService.validate_and_decode_image(...)` — validasi teknis (MIME, ukuran ≤ 10 MB, decode wajib, dimensi, kecocokan MIME vs konten).
   - `ImageValidationService.validate_domain(...)` — gerbang heuristik kolonokopia.
   - `ImageValidationService.validate_llm(...)` — gerbang sekunder LLM (Gemini Gate).
@@ -48,7 +48,7 @@ Tahap ini **tidak mengubah** perilaku ketiga jalur tersebut. Audit Isu C hanya m
 
 ### Jalur B — Batas model / inference langsung
 
-**Lokasi implementasi:** `Backend/src/services/analysis_service.py` (`AnalysisService._require_domain_accept`) → delegate ke `ImageValidationService.require_domain_accept` (static method).
+**Lokasi implementasi:** `backend/src/services/analysis_service.py` (`AnalysisService._require_domain_accept`) → delegate ke `ImageValidationService.require_domain_accept` (static method).
 
 **Pemanggil riil saat ini:** `AnalysisService.run_segmentation` dan `AnalysisService.run_gradcam` (hook defansif; belum ada pemanggil HTTP produksi yang memakainya — TASK 10).
 
@@ -63,9 +63,9 @@ Tahap ini **tidak mengubah** perilaku ketiga jalur tersebut. Audit Isu C hanya m
 
 ### Jalur C — Internal pipeline AI (defense-in-depth / redundansi)
 
-**Lokasi implementasi:** `Backend/ai/inference/pipeline.py::run_pipeline` (tidak disentuh Tahap 1–3).
+**Lokasi implementasi:** `backend/ai/inference/pipeline.py::run_pipeline` (tidak disentuh Tahap 1–3).
 
-**Lokasi pemanggil:** `Backend/src/services/analysis_pipeline_service.py::AnalysisPipelineService.execute` → `pipeline_runner(...)` dengan runner default `ai.inference.pipeline.run_pipeline`.
+**Lokasi pemanggil:** `backend/src/services/analysis_pipeline_service.py::AnalysisPipelineService.execute` → `pipeline_runner(...)` dengan runner default `ai.inference.pipeline.run_pipeline`.
 
 **Kapan dipanggil:** Setiap kali pipeline analisis benar-benar dijalankan (dari background worker untuk analisis yang sudah lolos Jalur A).
 

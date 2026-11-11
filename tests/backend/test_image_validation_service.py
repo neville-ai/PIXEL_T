@@ -34,7 +34,7 @@ from ai.inference.domain_validator import DomainValidationResult, DomainDecision
 from src.services.llm_image_validator import LlmDecision, MSG_LLM_SERVICE_ERROR
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-BACKEND_PATH = REPO_ROOT / "Backend"
+BACKEND_PATH = REPO_ROOT / "backend"
 
 
 def create_dummy_image_bytes(width=800, height=600, color=(180, 50, 50), image_format="JPEG"):

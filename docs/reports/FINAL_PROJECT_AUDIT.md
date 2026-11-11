@@ -34,7 +34,7 @@ Audit struktur PIXEL-T dengan `LUCIT-master/` sebagai pembanding read-only telah
 | 3 | `PIXELT_STRUCTURE_AUDIT.md` | Audit struktur PIXEL-T, perbandingan lapis demi lapis | Selesai |
 | 4 | `CODE_SIMPLIFICATION_AUDIT.md` | Temuan S1–S13, level risiko, rekomendasi tanpa eksekusi | Selesai |
 | 5 | `APPLICATION_FLOW_AUDIT.md` | Alur auth, upload, gate, worker, polling, history, admin, status | Selesai |
-| 6 | `DEPENDENCY_MAP.md` | Peta import Backend/AI/frontend, dependency eksternal, titik rapuh D1–D7 | Selesai |
+| 6 | `DEPENDENCY_MAP.md` | Peta import backend/AI/frontend, dependency eksternal, titik rapuh D1–D7 | Selesai |
 | 7 | `TARGET_PROJECT_STRUCTURE.md` | Struktur target, file yang tetap, usulan T1–T11, kriteria sukses | Selesai |
 | 8 | `FILE_CLEANUP_AUDIT.md` | File yang sudah dibersihkan, kandidat pending, daftar yang dilindungi | Selesai |
 | 9 | `REFACTORING_PLAN.md` | Urutan Langkah 0–5, matriks risiko, rollback, definition of done | Selesai |
@@ -74,21 +74,21 @@ Laporan audit lama (`PROJECT_INVENTORY.md`, `PIXELT_AUDIT_REPORT.md`, `LUCIT_ARC
 
 ```text
 M  README.md
-M  Backend/src/core/config.py
-M  Backend/src/services/analysis_service.py
-M  Backend/src/services/llm_image_validator.py
-M  Backend/requirements.txt
-M  Frontend/src/utils/analysis.ts
-M  Frontend/src/utils/auth.ts
-M  tests/Backend/test_llm_image_validator.py
-D  Backend/src/models/.gitkeep
-D  Backend/src/schemas/.gitkeep
-D  Backend/src/utils/.gitkeep
+M  backend/src/core/config.py
+M  backend/src/services/analysis_service.py
+M  backend/src/services/llm_image_validator.py
+M  backend/requirements.txt
+M  frontend/src/utils/analysis.ts
+M  frontend/src/utils/auth.ts
+M  tests/backend/test_llm_image_validator.py
+D  backend/src/models/.gitkeep
+D  backend/src/schemas/.gitkeep
+D  backend/src/utils/.gitkeep
 D  database/seed/.gitkeep
-D  Frontend/src/components/analysis/.gitkeep
-D  Frontend/src/components/history/.gitkeep
-D  Frontend/src/types/.gitkeep
-D  Frontend/src/utils/.gitkeep
+D  frontend/src/components/analysis/.gitkeep
+D  frontend/src/components/history/.gitkeep
+D  frontend/src/types/.gitkeep
+D  frontend/src/utils/.gitkeep
 D  scripts/deployment/.gitkeep
 D  scripts/setup/.gitkeep
 ```
@@ -98,8 +98,8 @@ D  scripts/setup/.gitkeep
 13 laporan audit wajib baru (termasuk `FINAL_PROJECT_AUDIT.md`), 9 laporan audit lama dari fase sebelumnya, serta:
 
 ```text
-Backend/.env.example
-Frontend/.env.example
+backend/.env.example
+frontend/.env.example
 ```
 
 Tidak ada isi `.env` yang dibaca, dicetak, atau di-commit.
@@ -110,10 +110,10 @@ Tidak ada isi `.env` yang dibaca, dicetak, atau di-commit.
 
 | Kode | Arti | Contoh pada PIXEL-T | Tindakan |
 |---|---|---|---|
-| **A** | Wajib / inti runtime, keamanan, API, test | `Backend/src/{core,routes,controllers,services,repositories}`, `Frontend/src/**`, `ai/**`, `database/migrations/**`, `tests/**` | Pertahankan; ubah hanya dengan persetujuan |
+| **A** | Wajib / inti runtime, keamanan, API, test | `backend/src/{core,routes,controllers,services,repositories}`, `frontend/src/**`, `ai/**`, `database/migrations/**`, `tests/**` | Pertahankan; ubah hanya dengan persetujuan |
 | **B** | Dapat disederhanakan internal | `analysis_service.py`, `core/auth.py`, `admin_controller.py`, halaman frontend besar, sisa `.gitkeep` | Kandidat refactor; belum diubah |
 | **C** | Dapat digabung/dikonsolidasi | pasangan dokumen `.md`/`.txt` di `docs/`, laporan audit lama | Tunggu konfirmasi skripsi |
-| **D** | Tidak diperlukan / regenerable | `Frontend/dist/`, `tsconfig.tsbuildinfo`, `.pytest_cache/`, log runtime | Pembersihan aman (gitignored) |
+| **D** | Tidak diperlukan / regenerable | `frontend/dist/`, `tsconfig.tsbuildinfo`, `.pytest_cache/`, log runtime | Pembersihan aman (gitignored) |
 | **E** | Dipindah | tooling diagram root (`generate_bab4.js`, dll.), subfolder `scripts/` | **Ditunda** karena path/import rapuh |
 | **F** | Artefak penelitian/skripsi | `research/`, `scripts/`, `docs/`, `diagram-skripsi/`, `calibration_data/`, `references/`, `LUCIT-master/`, checkpoint, notebook | Wajib dipertahankan |
 
@@ -123,11 +123,11 @@ Tidak ada isi `.env` yang dibaca, dicetak, atau di-commit.
 
 | ID | Temuan | Lokasi | Risiko | Status |
 |---|---|---|---|---|
-| R1 | Service analisis 1147 baris total (1029 non-kosong); validasi, gate, storage, DB, queue, pipeline, progress bercampur | `Backend/src/services/analysis_service.py` | **Tinggi** | Belum diubah; menunggu approval |
-| R2 | Envelope error admin berbeda dari handler global (5 lokasi) | `Backend/src/controllers/admin_controller.py` | Sedang | **Selesai (Langkah 1B)**: `APIError.to_dict()` konsisten dengan handler global; tes backend lulus |
-| R3 | Tiga decorator auth menduplikasi parsing Bearer | `Backend/src/core/auth.py` | Rendah | **Selesai (Langkah 1A)**: helper `_extract_bearer_token` + `_resolve_authenticated_user`; pesan/status/urutan identik; tes backend lulus |
-| R4 | Polling `NewAnalysis` tanpa batas maksimum eksplisit | `Frontend/src/pages/analysis/NewAnalysis.tsx` | Sedang | **Selesai (Langkah 2)**: `PROGRESS_POLL_MAX_ATTEMPTS = 300`; error server/timeout/jaringan dipisah; tes polling 36 lulus |
-| R5 | Halaman frontend besar (974/592/577/505/487 baris) | `Frontend/src/pages/**` | Sedang | Belum diubah |
+| R1 | Service analisis 1147 baris total (1029 non-kosong); validasi, gate, storage, DB, queue, pipeline, progress bercampur | `backend/src/services/analysis_service.py` | **Tinggi** | Belum diubah; menunggu approval |
+| R2 | Envelope error admin berbeda dari handler global (5 lokasi) | `backend/src/controllers/admin_controller.py` | Sedang | **Selesai (Langkah 1B)**: `APIError.to_dict()` konsisten dengan handler global; tes backend lulus |
+| R3 | Tiga decorator auth menduplikasi parsing Bearer | `backend/src/core/auth.py` | Rendah | **Selesai (Langkah 1A)**: helper `_extract_bearer_token` + `_resolve_authenticated_user`; pesan/status/urutan identik; tes backend lulus |
+| R4 | Polling `NewAnalysis` tanpa batas maksimum eksplisit | `frontend/src/pages/analysis/NewAnalysis.tsx` | Sedang | **Selesai (Langkah 2)**: `PROGRESS_POLL_MAX_ATTEMPTS = 300`; error server/timeout/jaringan dipisah; tes polling 36 lulus |
+| R5 | Halaman frontend besar (974/592/577/505/487 baris) | `frontend/src/pages/**` | Sedang | Belum diubah |
 | R6 | 22 `.gitkeep` tersisa; sebagian di folder berisi nyata | beberapa folder | Rendah | Kandidat cleanup |
 | R7 | Tooling diagram root bergantung `__dirname + 'references/bab 4'` | root | Sedang | Ditunda |
 | R8 | Skrip `scripts/` saling bergantung (`experiment_domain_gate`, `parents[1]`) | `scripts/**` | Tinggi | Ditunda |
@@ -164,7 +164,7 @@ Tidak ada isi `.env` yang dibaca, dicetak, atau di-commit.
 Tidak boleh dihapus, dipindah, atau diubah tanpa persetujuan eksplisit:
 
 - `.env`, `.env.example`, `.gitignore`, lockfile (`package-lock.json`).
-- `Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` dan seluruh `ai/**`.
+- `backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` dan seluruh `ai/**`.
 - `database/migrations/001–008.sql`, `database/verify_doctor_registration.sql`.
 - `tests/**`.
 - `research/**`, `scripts/**` beserta `scripts/output/**`, `calibration_data/**`, `references/**`.

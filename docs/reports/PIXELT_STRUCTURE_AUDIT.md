@@ -22,7 +22,7 @@ Semua fitur utama masih dipelihara:
 ## 1. Struktur Layer Backend PIXEL-T
 
 ```text
-Backend/
+backend/
 ├── run.py                              entry point
 ├── app/
 │   ├── __init__.py                     application factory
@@ -64,7 +64,7 @@ Backend/
 ## 2. Struktur Frontend PIXEL-T
 
 ```text
-Frontend/src/
+frontend/src/
 ├── main.tsx / App.tsx
 ├── routes/AppRoutes.tsx                routing terpusat + guard
 ├── context/AuthContext.tsx             sesi, role, status akun
@@ -107,16 +107,16 @@ Frontend/src/
 
 | File | Baris | Fungsi |
 |---|---:|---|
-| `Backend/ai/config/model_config.py` | 58 | ModelConfig, threshold 0.55, TTA, target layer, hash |
-| `Backend/ai/inference/pipeline.py` | 155 | 5 fase |
-| `Backend/ai/inference/preprocessing.py` | 22 | siap model |
-| `Backend/ai/inference/segmentation.py` | 114 | TTA 5×5 |
-| `Backend/ai/inference/postprocessing.py` | 109 | morfologi dan metrik |
-| `Backend/ai/inference/gradcam.py` | 153 | Grad-CAM |
-| `Backend/ai/inference/domain_validator.py` | 276 | heuristik |
-| `Backend/ai/inference/model_service.py` | 119 | load checkpoint |
-| `Backend/ai/inference/__init__.py` | kecil | package |
-| `Backend/ai/models/.gitkeep` | 0 | penanda checkpoint |
+| `backend/ai/config/model_config.py` | 58 | ModelConfig, threshold 0.55, TTA, target layer, hash |
+| `backend/ai/inference/pipeline.py` | 155 | 5 fase |
+| `backend/ai/inference/preprocessing.py` | 22 | siap model |
+| `backend/ai/inference/segmentation.py` | 114 | TTA 5×5 |
+| `backend/ai/inference/postprocessing.py` | 109 | morfologi dan metrik |
+| `backend/ai/inference/gradcam.py` | 153 | Grad-CAM |
+| `backend/ai/inference/domain_validator.py` | 276 | heuristik |
+| `backend/ai/inference/model_service.py` | 119 | load checkpoint |
+| `backend/ai/inference/__init__.py` | kecil | package |
+| `backend/ai/models/.gitkeep` | 0 | penanda checkpoint |
 
 **Kesimpulan:** struktur AI cukup baik dan tidak perlu digabungkan atau dipindahkan. `ai/` harus tetap dilindungi sebagai bagian penelitian.
 
@@ -180,12 +180,12 @@ Non-unit test `tests/ai/audit_domain_validator_deep.py` dan `tests/ai/measure_re
 | Area | Kategori | Keterangan |
 |---|---|---|
 | `ai/**` | **A / F** | Model dan inferensi wajib dilindungi |
-| `Backend/src/core/**` | **A** | auth/config/errors/supabase; edit hanya dengan approval |
-| `Backend/src/routes/**` | **A** | API contract; jangan diubah tanpa persetujuan |
-| `Backend/src/controllers/**` | **A / B** | admin_controller perlu diselaraskan envelope |
-| `Backend/src/services/**` | **A / B** | analysis_service candidate pemecahan internal |
-| `Backend/src/repositories/**` | **A** | CRUD + ownership |
-| `Frontend/src/**` | **A / B** | halaman besar candidate ekstraksi komponen |
+| `backend/src/core/**` | **A** | auth/config/errors/supabase; edit hanya dengan approval |
+| `backend/src/routes/**` | **A** | API contract; jangan diubah tanpa persetujuan |
+| `backend/src/controllers/**` | **A / B** | admin_controller perlu diselaraskan envelope |
+| `backend/src/services/**` | **A / B** | analysis_service candidate pemecahan internal |
+| `backend/src/repositories/**` | **A** | CRUD + ownership |
+| `frontend/src/**` | **A / B** | halaman besar candidate ekstraksi komponen |
 | `database/migrations/**` | **A / F** | tidak boleh diubah |
 | `tests/**` | **A** | wajib dipertahankan |
 | `docs/**`, `diagram-skripsi/`, `research/`, `scripts/` | **F** | artefak skripsi; hapus setelah konfirmasi |
@@ -196,12 +196,12 @@ Non-unit test `tests/ai/audit_domain_validator_deep.py` dan `tests/ai/measure_re
 
 | File | Kategori | Temuan | Rekomendasi |
 |---|---|---|---|
-| `Backend/src/services/analysis_service.py` | A/B | 1147 baris total (1029 non-kosong), banyak `print` korelasi | Split internal di belakang facade yang stabil, setelah persetujuan |
-| `Backend/src/core/auth.py` | A/B | 3 duplikasi parsing Bearer | Ekstrak helper, jangan ubah perilaku auth |
-| `Backend/src/controllers/admin_controller.py` | A/B | envelope error tidak konsisten (5 lokasi) | Normalisasi, verifikasi FE tidak bergantung versi lama |
-| `Frontend/src/pages/DoctorProfile.tsx` | A/B | 974 baris | Ekstraksi subkomponen internal, UI tidak berubah |
-| `Frontend/src/pages/NewAnalysis.tsx` | A/B | polling tanpa batas maksimum eksplisit | Tambah batas polling, tidak mengubah API |
-| `Frontend/src/pages/History.tsx` / `AdminDashboard.tsx` | A/B | 577/505 baris | Ekstraksi internal jika diperlukan |
+| `backend/src/services/analysis_service.py` | A/B | 1147 baris total (1029 non-kosong), banyak `print` korelasi | Split internal di belakang facade yang stabil, setelah persetujuan |
+| `backend/src/core/auth.py` | A/B | 3 duplikasi parsing Bearer | Ekstrak helper, jangan ubah perilaku auth |
+| `backend/src/controllers/admin_controller.py` | A/B | envelope error tidak konsisten (5 lokasi) | Normalisasi, verifikasi FE tidak bergantung versi lama |
+| `frontend/src/pages/DoctorProfile.tsx` | A/B | 974 baris | Ekstraksi subkomponen internal, UI tidak berubah |
+| `frontend/src/pages/NewAnalysis.tsx` | A/B | polling tanpa batas maksimum eksplisit | Tambah batas polling, tidak mengubah API |
+| `frontend/src/pages/History.tsx` / `AdminDashboard.tsx` | A/B | 577/505 baris | Ekstraksi internal jika diperlukan |
 | `docs/APIContract.md` vs `.txt` | C | duplikasi format | Gabungkan hanya setelah konfirmasi tim skripsi |
 | Folder `.gitkeep`-only yang kosong | B/C | 10 folder dibersihkan sebelumnya; 21 tersisa | Konsolidasi bertahap, verifikasi impor |
 | Root diagram tools | E/F | `generate_bab4.js` bergantung `__dirname` | Pindah ke `_archive/diagram_tools/` setelah penyesuaian path |

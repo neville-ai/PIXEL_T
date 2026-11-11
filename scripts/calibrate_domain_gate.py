@@ -38,7 +38,7 @@ warnings.filterwarnings("ignore")
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(PROJECT_ROOT / "Backend"))
+sys.path.insert(0, str(PROJECT_ROOT / "backend"))
 
 from ai.inference.domain_validator import ColonoscopyDomainValidator, DomainDecision  # noqa: E402
 
@@ -785,5 +785,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-
 

@@ -68,8 +68,8 @@ collected 191 items
 
 | Area | File | Catatan |
 |---|---|---|
-| Backend auth | `tests/Backend/test_auth.py` | 5 tes |
-| Backend analysis | `tests/Backend/test_analysis.py` | 849 baris |
+| Backend auth | `tests/backend/test_auth.py` | 5 tes |
+| Backend analysis | `tests/backend/test_analysis.py` | 849 baris |
 | Backend admin | `test_admin_routes.py`, `test_admin_service.py` | route + service |
 | Backend history | `test_history.py` | 13 tes |
 | Backend domain | `test_domain_validation_api.py` | 4 tes |
@@ -77,7 +77,7 @@ collected 191 items
 | Backend repository/storage | `test_repository.py`, `test_storage_service.py` | 9 + 8 tes |
 | Backend health/config | `test_health.py`, `test_supabase_config.py` | 5 + 3 tes |
 | AI | `test_domain_validator.py`, `test_gradcam.py`, `test_model_integration.py`, `test_post_segmentation_validation.py` | domain, Grad-CAM, model, pasca-segmentasi |
-| Frontend env safety | `tests/Frontend/test_frontend_env_safety.py` | 4 tes |
+| Frontend env safety | `tests/frontend/test_frontend_env_safety.py` | 4 tes |
 
 ### 2.4 Tes yang Sengaja Diabaikan
 
@@ -163,7 +163,7 @@ No broken requirements found.
 
 | Item | Nilai |
 |---|---|
-| File | `Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` |
+| File | `backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` |
 | SHA-256 | `46521AE90D12F57F77A7B9921881910B41071DBBB1EFF4D2172A2C437564C581` |
 | Size | **135.644.553 byte** |
 | Status | Cocok dengan config/hash acuan |

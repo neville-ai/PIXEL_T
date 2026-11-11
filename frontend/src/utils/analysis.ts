@@ -1,8 +1,18 @@
 import { supabase } from '@/utils/supabase';
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
-).replace(/\/$/, '');
+type ApiBaseEnvironment = Pick<ImportMetaEnv, 'VITE_API_BASE_URL' | 'VITE_API_URL'>;
+
+export function resolveApiBaseUrl(env: ApiBaseEnvironment): string {
+  const configuredBase = env.VITE_API_BASE_URL?.replace(/\/+$/, '');
+  if (configuredBase) {
+    return configuredBase;
+  }
+
+  const legacyOrigin = (env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  return `${legacyOrigin}/api`;
+}
+
+export const API_BASE_URL = resolveApiBaseUrl(import.meta.env);
 
 interface ApiError {
   code: string;

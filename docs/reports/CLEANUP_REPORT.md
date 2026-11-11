@@ -36,18 +36,18 @@ Hanya folder-folder kosong (tanpa item lain) yang dihapus beserta `.gitkeep`-nya
 
 | # | Path |
 |---|---|
-| 1 | `Backend/src/models/.gitkeep` |
-| 2 | `Backend/src/schemas/.gitkeep` |
-| 3 | `Backend/src/utils/.gitkeep` |
+| 1 | `backend/src/models/.gitkeep` |
+| 2 | `backend/src/schemas/.gitkeep` |
+| 3 | `backend/src/utils/.gitkeep` |
 | 4 | `database/seed/.gitkeep` |
-| 5 | `Frontend/src/components/analysis/.gitkeep` |
-| 6 | `Frontend/src/components/history/.gitkeep` |
-| 7 | `Frontend/src/types/.gitkeep` |
-| 8 | `Frontend/src/utils/.gitkeep` |
+| 5 | `frontend/src/components/analysis/.gitkeep` |
+| 6 | `frontend/src/components/history/.gitkeep` |
+| 7 | `frontend/src/types/.gitkeep` |
+| 8 | `frontend/src/utils/.gitkeep` |
 | 9 | `scripts/deployment/.gitkeep` |
 | 10 | `scripts/setup/.gitkeep` |
 
-**Tidak disentuh:** `Backend/ai/models/.gitkeep` (folder berisi checkpoint), `database/migrations/` (berisi migrasi), folder
+**Tidak disentuh:** `backend/ai/models/.gitkeep` (folder berisi checkpoint), `database/migrations/` (berisi migrasi), folder
 lain yang masih memuat file lain.
 
 ### 1.2 Artefak build/cache/log (tidak ter-track, gitignored) — dihapus
@@ -55,8 +55,8 @@ lain yang masih memuat file lain.
 - `backend_foreground.log`
 - `backend_foreground_err.log`
 - `.pytest_cache/` (root)
-- `Frontend/dist/`
-- `Frontend/tsconfig.tsbuildinfo`
+- `frontend/dist/`
+- `frontend/tsconfig.tsbuildinfo`
 
 ### 1.3 Catatan
 - **Tidak ada** file skripsi, notebook training, dataset, checkpoint, model, `calibration_data`, `references`, skrip
@@ -68,14 +68,14 @@ lain yang masih memuat file lain.
 
 | # | File | Perubahan | Kelompok |
 |---|---|---|---|
-| 1 | `Backend/src/core/config.py` | `LLM_VALIDATION_TIMEOUT_S` default `15.0` → `30.0` | pra-cleanup |
-| 2 | `Backend/src/services/llm_image_validator.py` | Konfigurasi Gemini: JSON `response_schema`, tanpa `temperature`, `thinking_config` low, `max_output_tokens=1024`, retry attempts 1, timeout 30 s | pra-cleanup |
-| 3 | `Backend/requirements.txt` | + `google-genai>=3.0.0` → `google-genai>=3.0.0,<3.1.0` | cleanup (6) |
-| 4 | `tests/Backend/test_llm_image_validator.py` | Tes timeout di-update (15000→30000) + 2 tes baru | pra-cleanup |
+| 1 | `backend/src/core/config.py` | `LLM_VALIDATION_TIMEOUT_S` default `15.0` → `30.0` | pra-cleanup |
+| 2 | `backend/src/services/llm_image_validator.py` | Konfigurasi Gemini: JSON `response_schema`, tanpa `temperature`, `thinking_config` low, `max_output_tokens=1024`, retry attempts 1, timeout 30 s | pra-cleanup |
+| 3 | `backend/requirements.txt` | + `google-genai>=3.0.0` → `google-genai>=3.0.0,<3.1.0` | cleanup (6) |
+| 4 | `tests/backend/test_llm_image_validator.py` | Tes timeout di-update (15000→30000) + 2 tes baru | pra-cleanup |
 | 5 | `README.md` | Dokumentasi prasyarat/instalasi/arsitektur | pra-cleanup |
-| 6 | `Backend/src/services/analysis_service.py` | Fallback LLM `timeout_s = 15.0` → `30.0` | cleanup (5) |
-| 7 | `Frontend/src/utils/analysis.ts` | Timeout fetch via `AbortController` + `ApiRequestError('REQUEST_TIMEOUT', ...)`; `createAnalysis` timeout 90 s | cleanup (4) |
-| 8 | `Frontend/src/utils/auth.ts` | Hapus fungsi tidak terpakai `getCurrentUser` | cleanup (3) |
+| 6 | `backend/src/services/analysis_service.py` | Fallback LLM `timeout_s = 15.0` → `30.0` | cleanup (5) |
+| 7 | `frontend/src/utils/analysis.ts` | Timeout fetch via `AbortController` + `ApiRequestError('REQUEST_TIMEOUT', ...)`; `createAnalysis` timeout 90 s | cleanup (4) |
+| 8 | `frontend/src/utils/auth.ts` | Hapus fungsi tidak terpakai `getCurrentUser` | cleanup (3) |
 
 ### 2.1 Ringkasan dampak
 
@@ -140,15 +140,15 @@ hijau; tidak ada file proyek kritikal yang dihapus; tidak ada perubahan di luar 
 
 1. `CLEANUP_REPORT.md` — file belum ada sebelum sesi ini; laporan ini dibuat sebagai penyempurnaan agar mencerminkan
    kondisi aktual.
-2. Implementasi final `fetchWithTimeout` di `Frontend/src/utils/analysis.ts`: **satu** deklarasi `timerId`, `clearTimeout`
+2. Implementasi final `fetchWithTimeout` di `frontend/src/utils/analysis.ts`: **satu** deklarasi `timerId`, `clearTimeout`
    di `finally`, `AbortController`, dan error timeout menghasilkan `ApiRequestError` ber-kode `REQUEST_TIMEOUT` (bukan
    error autentikasi). **Benar.**
 3. Penghapusan 10 file `.gitkeep` hanya berupa placeholder; struktur direktori aplikasi/deployment tidak
    merujuknya (sudah diverifikasi via grep statis & dinamis). **Benar.**
 4. `git diff --name-status`: hanya file dalam scope cleanup; tidak ada perubahan di luar scope. **Benar.**
-5. `Backend/src/services/analysis_service.py`: fallback timeout konsisten `30.0`. **Benar.**
-6. `Backend/requirements.txt`: satu deklarasi `google-genai>=3.0.0,<3.1.0`. **Benar.**
-7. `.env`: tidak ter-track; `Backend/.env` & `Frontend/.env` di-ignore; hanya `.env.example` yang ter-track.
+5. `backend/src/services/analysis_service.py`: fallback timeout konsisten `30.0`. **Benar.**
+6. `backend/requirements.txt`: satu deklarasi `google-genai>=3.0.0,<3.1.0`. **Benar.**
+7. `.env`: tidak ter-track; `backend/.env` & `frontend/.env` di-ignore; hanya `.env.example` yang ter-track.
    **Benar.**
 8. Checkpoint & protected paths (AI/ML, DB, auth, API contract) tidak berubah. **Benar.**
 

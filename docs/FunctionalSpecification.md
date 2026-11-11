@@ -439,7 +439,7 @@ GRADCAM_TARGET_LAYER=[FINALIZE]
 | API base URL | Deployment | Frontend | Environment |
 | Auth/session configuration | Backend | Backend | Environment + auth provider configuration |
 | Database/storage configuration | Backend | Backend | Environment |
-| Model artifact | AI runtime | Backend/AI service | Model integration contract |
+| Model artifact | AI runtime | backend/AI service | Model integration contract |
 | Model version | AI runtime | Backend + persistence | Final model contract |
 | Input size | AI runtime | Preprocessing/model | Model integration contract |
 | Threshold | AI runtime | Segmentation | Model integration contract |

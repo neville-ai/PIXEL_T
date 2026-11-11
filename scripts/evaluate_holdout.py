@@ -8,7 +8,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(PROJECT_ROOT / "Backend"))
+sys.path.insert(0, str(PROJECT_ROOT / "backend"))
 
 from ai.inference.domain_validator import ColonoscopyDomainValidator, DomainDecision
 from PIL import Image
@@ -189,5 +189,4 @@ print("="*70)
 for r in [x for x in negatives_main if x["decision"] == "ACCEPT"]:
     print(f"  [ACCEPT   ] {r['dataset']}/{r['filename']}")
     print(f"    mucosa={r['mucosal_ratio']:.3f} cool={r['cool_ratio']:.3f} chroma={r['mean_chroma']:.1f} lines={r['line_density']:.3f}")
-
 

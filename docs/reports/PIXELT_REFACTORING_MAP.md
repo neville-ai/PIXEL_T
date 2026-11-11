@@ -21,24 +21,24 @@ Setiap entri = satu gerakan refactoring dengan:
 
 ## 2. Fase 1 — Backend (move murni, risiko rendah–sedang)
 
-### 1.1 Pindah `ai/` (root) → `Backend/ai/`
+### 1.1 Pindah `ai/` (root) → `backend/ai/`
 
 | Detail | Isi |
 |---|---|
-| Sumber | `ai/__init__.py`, `Backend/ai/config/*.py`, `Backend/ai/inference/*.py`, `Backend/ai/models/*.pth` |
-| Tujuan | `Backend/ai/__init__.py`, `Backend/Backend/ai/config/*.py`, `Backend/Backend/ai/inference/*.py`, `Backend/Backend/ai/models/*.pth` |
-| Impor & path berdampak | `Backend/src/services/analysis_service.py` (5 baris `from ai...`); `Backend/ai/inference/*.py` (impor internal `from ai.config...`, `from ai.inference...`) |
-| Analisis impor | Semua pakai impor absolut `ai.*`. `Backend/run.py` menyisipkan `Backend/` ke `sys.path`; `tests/conftest.py` juga menyisipkan `Backend/` (`backend_path`). Jadi `from ai.config...` tetap valid setelah pindah. |
-| Checkpoint path | `Backend/ai/config/model_config.py:checkpoint_path()` pakai `Path(__file__).parents[1] / "models" / filename` — relatif terhadap folder `ai/`, aman selama `models/` dipindah bersama. SHA-256 tetap `46521AE9...`; verifikasi ulang setelah pindah. |
+| Sumber | `ai/__init__.py`, `backend/ai/config/*.py`, `backend/ai/inference/*.py`, `backend/ai/models/*.pth` |
+| Tujuan | `backend/ai/__init__.py`, `backend/backend/ai/config/*.py`, `backend/backend/ai/inference/*.py`, `backend/backend/ai/models/*.pth` |
+| Impor & path berdampak | `backend/src/services/analysis_service.py` (5 baris `from ai...`); `backend/ai/inference/*.py` (impor internal `from ai.config...`, `from ai.inference...`) |
+| Analisis impor | Semua pakai impor absolut `ai.*`. `backend/run.py` menyisipkan `backend/` ke `sys.path`; `tests/conftest.py` juga menyisipkan `backend/` (`backend_path`). Jadi `from ai.config...` tetap valid setelah pindah. |
+| Checkpoint path | `backend/ai/config/model_config.py:checkpoint_path()` pakai `Path(__file__).parents[1] / "models" / filename` — relatif terhadap folder `ai/`, aman selama `models/` dipindah bersama. SHA-256 tetap `46521AE9...`; verifikasi ulang setelah pindah. |
 | Risiko | **Sedang**: semua file `ai/` pindah sekaligus; harus diuji ulang import backend dan tes `tests/ai/`. |
 | Tes verifikasi | `pytest tests/backend` (190 passed target), `pytest tests/ai`, build frontend (Tidak terpengaruh langsung), manual test SHA-256 checkpoint. |
 
-### 1.2 Pindah `Backend/set_admin_role.py` → `Backend/tools/set_admin_role.py`
+### 1.2 Pindah `backend/set_admin_role.py` → `backend/tools/set_admin_role.py`
 
 | Detail | Isi |
 |---|---|
-| Sumber | `Backend/set_admin_role.py` (utility admin via Supabase service role) |
-| Tujuan | `Backend/tools/set_admin_role.py` |
+| Sumber | `backend/set_admin_role.py` (utility admin via Supabase service role) |
+| Tujuan | `backend/tools/set_admin_role.py` |
 | Impor & path berdampak | Tidak ada impor dari kode aplikasi (skrip mandiri, dipanggil manual). |
 | Risiko | **Rendah**. |
 | Tes verifikasi | Skrip dapat dijalankan di lokasi baru (tidak ada perubahan isi); `pytest tests/backend` tidak terpengaruh. |
@@ -47,7 +47,7 @@ Setiap entri = satu gerakan refactoring dengan:
 
 | Detail | Isi |
 |---|---|
-| Sumber | `Backend/src/controllers/.gitkeep`, `Backend/src/core/.gitkeep`, `Backend/src/repositories/.gitkeep`, `Backend/src/routes/.gitkeep`, `Backend/src/services/.gitkeep`, `Backend/ai/config/.gitkeep`, `Backend/ai/inference/.gitkeep`, `Backend/ai/models/.gitkeep` (setelah pindah) |
+| Sumber | `backend/src/controllers/.gitkeep`, `backend/src/core/.gitkeep`, `backend/src/repositories/.gitkeep`, `backend/src/routes/.gitkeep`, `backend/src/services/.gitkeep`, `backend/ai/config/.gitkeep`, `backend/ai/inference/.gitkeep`, `backend/ai/models/.gitkeep` (setelah pindah) |
 | Tujuan | — (dihapus) |
 | Impor & path berdampak | Tidak ada (file placeholder kosong). |
 | Risiko | **Rendah**: folder tetap ada karena diisi file asli; git tetap melacak folder yang berisi file. |
@@ -61,8 +61,8 @@ Setiap entri = satu gerakan refactoring dengan:
 
 | Detail | Isi |
 |---|---|
-| Sumber | `Frontend/src/statusText.contrast.test.tsx` |
-| Tujuan | `Frontend/src/__tests__/statusText.contrast.test.tsx` |
+| Sumber | `frontend/src/statusText.contrast.test.tsx` |
+| Tujuan | `frontend/src/__tests__/statusText.contrast.test.tsx` |
 | Impor & path berdampak | `import cfgSrc from '../tailwind.config.js?raw'` → harus jadi `'../../tailwind.config.js?raw'`; `@/components/...` dan `@/pages/...` tetap berfungsi (alias `src/`). |
 | Risiko | **Rendah–Sedang**: satu path relative perlu koreksi; test ini hanya membaca token Tailwind + source file via `?raw`. |
 | Tes verifikasi | `npx vitest run src/__tests__/statusText.contrast.test.tsx`, full vitest 19 file. |
@@ -71,8 +71,8 @@ Setiap entri = satu gerakan refactoring dengan:
 
 | Detail | Isi |
 |---|---|
-| Sumber | `Frontend/src/components/brand/LogoPixelT.tsx` |
-| Tujuan | `Frontend/src/components/ui/LogoPixelT.tsx`; hapus `components/brand/` |
+| Sumber | `frontend/src/components/brand/LogoPixelT.tsx` |
+| Tujuan | `frontend/src/components/ui/LogoPixelT.tsx`; hapus `components/brand/` |
 | Impor & path berdampak | 3 pemakai (grep sebelumnya): `AppShell.tsx` dan 2 halaman; update path `'@/components/brand/LogoPixelT'` → `'@/components/ui/LogoPixelT'`. |
 | Risiko | **Rendah**: hanya path impor; nama komponen sama (`LogoPixelT`). |
 | Tes verifikasi | Full vitest (19 file) + `npm run build` exit 0. |
@@ -81,7 +81,7 @@ Setiap entri = satu gerakan refactoring dengan:
 
 | Detail | Isi |
 |---|---|
-| Sumber | 10 `.gitkeep` di `Frontend/src/{assets,components/{layout,ui},hooks,pages/{analysis,auth,dashboard,history},routes,services}`, `Frontend/tsconfig.tsbuildinfo` |
+| Sumber | 10 `.gitkeep` di `frontend/src/{assets,components/{layout,ui},hooks,pages/{analysis,auth,dashboard,history},routes,services}`, `frontend/tsconfig.tsbuildinfo` |
 | Tujuan | — (dihapus) |
 | Impor & path berdampak | Tidak ada. |
 | Risiko | **Rendah**. |
@@ -129,8 +129,8 @@ Setiap entri = satu gerakan refactoring dengan:
 
 | No | Sumber | Tujuan | Alasan ditunda |
 |---|---|---|---|
-| 4.1 | `Backend/src/services/analysis_service.py` (1147 baris total / 1029 non-kosong) | Modul per tanggung jawab (domain validation, LLM gate, pipeline, progress) | Langkah 3 Tahap 7 ditunda pengguna (perlu regresi penuh + approval); ingin memastikan konsistensi auth/logging/polling stabil terlebih dahulu. |
-| 4.2 | `Frontend/src/pages/profile/DoctorProfile.tsx` (1051 baris), `NewAnalysis.tsx` (666), `History.tsx` (606), `AppShell.tsx` (425) | Ekstraksi komponen per halaman | Masih ditunda (diasosiasikan ke Langkah 2B–2D sebelumnya); perlu tes UI/regresi yang lebih berat. |
+| 4.1 | `backend/src/services/analysis_service.py` (1147 baris total / 1029 non-kosong) | Modul per tanggung jawab (domain validation, LLM gate, pipeline, progress) | Langkah 3 Tahap 7 ditunda pengguna (perlu regresi penuh + approval); ingin memastikan konsistensi auth/logging/polling stabil terlebih dahulu. |
+| 4.2 | `frontend/src/pages/profile/DoctorProfile.tsx` (1051 baris), `NewAnalysis.tsx` (666), `History.tsx` (606), `AppShell.tsx` (425) | Ekstraksi komponen per halaman | Masih ditunda (diasosiasikan ke Langkah 2B–2D sebelumnya); perlu tes UI/regresi yang lebih berat. |
 
 ---
 
@@ -139,7 +139,7 @@ Setiap entri = satu gerakan refactoring dengan:
 | File yang berubah | Impor yang perlu diupdate |
 |---|---|
 | `generate_bab4.js` | `path.join(__dirname, '..', '..', 'references', 'bab 4')` |
-| `Frontend/src/__tests__/statusText.contrast.test.tsx` | `'../../tailwind.config.js?raw'` (dari `'../tailwind.config.js?raw'`) |
+| `frontend/src/__tests__/statusText.contrast.test.tsx` | `'../../tailwind.config.js?raw'` (dari `'../tailwind.config.js?raw'`) |
 | Pemakai `LogoPixelT` (3 file) | `'@/components/ui/LogoPixelT'` |
 | (tidak ada) `ai.inference...` | Tidak perlu diubah — `sys.path` backend tetap mencakup folder `ai` |
 
@@ -167,7 +167,7 @@ Tidak ada commit/push dilakukan selama Tahap C–D (menunggu approval terpisah).
 
 ## 9. Pertanyaan yang Perlu Disetujui Sebelum Tahap D
 
-1. Apakah `ai/` boleh dipindah ke `Backend/ai/` (impor tetap valid via `sys.path`)?
+1. Apakah `ai/` boleh dipindah ke `backend/ai/` (impor tetap valid via `sys.path`)?
 2. Apakah laporan audit di root dipindah ke `docs/reports/`, atau tetap di root?
 3. Apakah 5 pasangan dokumen `.md`/`.txt` boleh difilter (hapus `.txt`)?
 4. Apakah Fase 4 (split `analysis_service.py`, ekstrak komponen) dapat dijadwalkan setelah Tahap 1–3 selesai, atau perlu approval terpisah sekarang?

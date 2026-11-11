@@ -10,10 +10,10 @@
 ## 1. Prinsip Penyusunan Target
 
 1. **Sederhana, tidak berlebihan**: tanpa folder baru hanya demi mengikuti nama pola; folder baru hanya bila menambah nilai pemahaman.
-2. **Layered tetap**: backend tetap `app/{core,controllers,routes,repositories,services}`; AI tetap di `ai/` (dipindah ke `Backend/ai/`).
+2. **Layered tetap**: backend tetap `app/{core,controllers,routes,repositories,services}`; AI tetap di `ai/` (dipindah ke `backend/ai/`).
 3. **Naming by content, bukan by pattern**: `pages/<route>/<Page>.tsx` tetap dipakai (lebih jelas dari `index.tsx` semua halaman).
 4. **Tidak ada barrel/`index.ts` untuk komponen kecil** — hanya per-file + folder grouping yang sudah ada.
-5. **Satu model layout**: backend Python di `Backend/`, frontend TS di `Frontend/`, AI di `Backend/ai/`, penelitian di `ai/`, notebook di `research/`, aset skripsi di `references/`, diagram di `diagram-skripsi/`, tooling diagram di `scripts/tools/`.
+5. **Satu model layout**: backend Python di `backend/`, frontend TS di `frontend/`, AI di `backend/ai/`, penelitian di `ai/`, notebook di `research/`, aset skripsi di `references/`, diagram di `diagram-skripsi/`, tooling diagram di `scripts/tools/`.
 6. **Tes**: backend pytest di `tests/{backend,ai,frontend}`; frontend Vitest colocated di `src/**/__tests__/` atau bersama subject.
 
 ---
@@ -22,9 +22,9 @@
 
 ```
 WEB_PIXELT/
-├── Backend/
+├── backend/
 │   ├── run.py
-│   ├── set_admin_role.py        → Backend/tools/set_admin_role.py   (Fase 1)
+│   ├── set_admin_role.py        → backend/tools/set_admin_role.py   (Fase 1)
 │   ├── requirements.txt
 │   ├── .env.example
 │   └── app/
@@ -34,9 +34,9 @@ WEB_PIXELT/
 │       ├── repositories/analysis_repository.py
 │       ├── routes/{admin,analysis,health}.py
 │       └── services/{analysis,admin,llm_image_validator,storage}_service.py
-├── Backend/ai/                  # ← DARI ROOT `ai/` (Fase 1, move murni)
+├── backend/ai/                  # ← DARI ROOT `ai/` (Fase 1, move murni)
 │   ├── __init__.py, config/{model_config.py,model_config.example.yaml}, inference/*.py, models/*.pth
-├── Frontend/
+├── frontend/
 │   └── src/
 │       ├── __tests__/statusText.contrast.test.tsx   (Dari src root → Fase 2)
 │       ├── components/{ui/, layout/, auth/}
@@ -51,7 +51,7 @@ WEB_PIXELT/
 └── (clean root: tanpa laporan audit & skrip diagram; keputusan final dalam Fase 3)
 ```
 
-Catatan: `Backend/ai/` dipindah **sebagai satu gerakan folder** (bukan file per file) supaya `from ai.* import` tetap valid karena `Backend/` sudah masuk `sys.path` (`Backend/run.py`, `tests/conftest.py`).
+Catatan: `backend/ai/` dipindah **sebagai satu gerakan folder** (bukan file per file) supaya `from ai.* import` tetap valid karena `backend/` sudah masuk `sys.path` (`backend/run.py`, `tests/conftest.py`).
 
 ---
 
@@ -61,18 +61,18 @@ Catatan: `Backend/ai/` dipindah **sebagai satu gerakan folder** (bukan file per 
 
 | No | Sumber | Tujuan | Tindakan | Alasan |
 |---|---|---|---|---|
-| 1.1 | `ai/` (root) | `Backend/ai/` | Pindah folder (move) | Konsistensi satu stack backend Python; import absolut tetap valid via sys.path backend. |
-| 1.2 | `Backend/set_admin_role.py` | `Backend/tools/set_admin_role.py` | Pindah file | Utility skrip, bukan bagian aplikasi; memisahkan tool admin dari layer app. |
-| 1.3 | `Backend/src/{controllers,core,repositories,routes,services}` + `Backend/ai/models/` | — | Hapus `.gitkeep` | Folder semua terisi (bukti: file nyata). |
+| 1.1 | `ai/` (root) | `backend/ai/` | Pindah folder (move) | Konsistensi satu stack backend Python; import absolut tetap valid via sys.path backend. |
+| 1.2 | `backend/set_admin_role.py` | `backend/tools/set_admin_role.py` | Pindah file | Utility skrip, bukan bagian aplikasi; memisahkan tool admin dari layer app. |
+| 1.3 | `backend/src/{controllers,core,repositories,routes,services}` + `backend/ai/models/` | — | Hapus `.gitkeep` | Folder semua terisi (bukti: file nyata). |
 
 ### Tahap 2 — Frontend (disusun, belum dijalankan)
 
 | No | Sumber | Tujuan | Tindakan | Alasan |
 |---|---|---|---|---|
-| 2.1 | `Frontend/src/statusText.contrast.test.tsx` | `Frontend/src/__tests__/statusText.contrast.test.tsx` | Pindah file | Test cross-cutting, bukan colocated. |
-| 2.2 | `Frontend/src/components/brand/LogoPixelT.tsx` | `Frontend/src/components/ui/LogoPixelT.tsx` | Pindah + merge folder | Satu konsep ikon/logo + token UI; folder `brand` hanya menampung 1 file. |
-| 2.3 | `Frontend/src/{...}` placeholder `.gitkeep` | — | Hapus | Folder terisi. |
-| 2.4 | `Frontend/tsconfig.tsbuildinfo` | — | Hapus (gitignored) | Build artifact regenerable. |
+| 2.1 | `frontend/src/statusText.contrast.test.tsx` | `frontend/src/__tests__/statusText.contrast.test.tsx` | Pindah file | Test cross-cutting, bukan colocated. |
+| 2.2 | `frontend/src/components/brand/LogoPixelT.tsx` | `frontend/src/components/ui/LogoPixelT.tsx` | Pindah + merge folder | Satu konsep ikon/logo + token UI; folder `brand` hanya menampung 1 file. |
+| 2.3 | `frontend/src/{...}` placeholder `.gitkeep` | — | Hapus | Folder terisi. |
+| 2.4 | `frontend/tsconfig.tsbuildinfo` | — | Hapus (gitignored) | Build artifact regenerable. |
 
 ### Tahap 3 — Root / Dokumentasi / Tooling (disusun, belum dijalankan)
 
@@ -87,8 +87,8 @@ Catatan: `Backend/ai/` dipindah **sebagai satu gerakan folder** (bukan file per 
 
 | No | Sumber | Tujuan | Arah |
 |---|---|---|---|
-| 4.1 | `Backend/src/services/analysis_service.py` (1147 baris) | per tanggung jawab | Split seperti LUCIT (domain validation / LLM gate / pipeline / progress) — **masih ditunda (Langkah 3 Tahap 7)**. |
-| 4.2 | `Frontend/src/pages/profile/DoctorProfile.tsx` (1051) | komponen | Ekstrak section — **ditunda (2B–2D)**. |
+| 4.1 | `backend/src/services/analysis_service.py` (1147 baris) | per tanggung jawab | Split seperti LUCIT (domain validation / LLM gate / pipeline / progress) — **masih ditunda (Langkah 3 Tahap 7)**. |
+| 4.2 | `frontend/src/pages/profile/DoctorProfile.tsx` (1051) | komponen | Ekstrak section — **ditunda (2B–2D)**. |
 
 ---
 
@@ -96,10 +96,10 @@ Catatan: `Backend/ai/` dipindah **sebagai satu gerakan folder** (bukan file per 
 
 | Item | Alasan |
 |---|---|
-| `Backend/src/{core,controllers,routes,repositories,services}` | Layering sudah benar & teruji. |
-| `Backend/ai/{config,inference,models}` | Modul AI yang sudah diverifikasi (SHA-256 checkpoint). |
-| `Frontend/src/{pages,services,context,hooks,lib,routes,styles,components}` | Konsep sudah jelas & fitur belum melebihi ukuran. |
-| `Frontend/src/utils/{analysis,auth,profile}.ts` | Pemisah klien Supabase vs layanan bisnis. |
+| `backend/src/{core,controllers,routes,repositories,services}` | Layering sudah benar & teruji. |
+| `backend/ai/{config,inference,models}` | Modul AI yang sudah diverifikasi (SHA-256 checkpoint). |
+| `frontend/src/{pages,services,context,hooks,lib,routes,styles,components}` | Konsep sudah jelas & fitur belum melebihi ukuran. |
+| `frontend/src/utils/{analysis,auth,profile}.ts` | Pemisah klien Supabase vs layanan bisnis. |
 | `tests/{backend,ai,frontend}` | Dua model tes sudah berfungsi & diverifikasi. |
 | `database/`, `research/`, `references/`, `diagram-skripsi/`, `calibration_data/` | Materi skripsi/penelitian — **tidak boleh disentuh tanpa persetujuan**. |
 
@@ -107,10 +107,10 @@ Catatan: `Backend/ai/` dipindah **sebagai satu gerakan folder** (bukan file per 
 
 ## 5. Perubahan yang TIDAK Kamiusulkan (anti-over-engineering)
 
-- Tidak membuat folder `models/`, `schemas/`, `utils/` di `Backend/src/` secara paksa (tidak ada kebutuhan nyata; `ai/` sudah menampung domain AI, `core/` menangani utilitas server).
+- Tidak membuat folder `models/`, `schemas/`, `utils/` di `backend/src/` secara paksa (tidak ada kebutuhan nyata; `ai/` sudah menampung domain AI, `core/` menangani utilitas server).
 - Tidak membuat barrel `index.ts` untuk tiap komponen/halaman (hanya folder-based naming yang sudah dipakai).
 - Tidak memakai pola `src/` di backend atau folder `components/{Feature}/index.tsx` ala LUCIT untuk komponen kecil — PIXEL-T lebih bersih dengan kategori + nama file.
-- Tidak memindahkan `Frontend/src/lib` → `utils` (perlu nilai yang sudah terbukti).
+- Tidak memindahkan `frontend/src/lib` → `utils` (perlu nilai yang sudah terbukti).
 - Tidak melakukan rename massal (mis. `src/` prefix) — akan mengubah puluhan import tanpa nilai tambah.
 
 ---
@@ -119,11 +119,11 @@ Catatan: `Backend/ai/` dipindah **sebagai satu gerakan folder** (bukan file per 
 
 | Area | Saat ini | Target proposal |
 |---|---|---|
-| Backend stack | `Backend/{app,ai(root),run,set_admin}` | `Backend/{app,ai,run,tools}` |
+| Backend stack | `backend/{app,ai(root),run,set_admin}` | `backend/{app,ai,run,tools}` |
 | Frontend layout | `src/{components/pages/services/lib...}`, tes di root src | +`__tests__/`, `ui/LogoPixelT.tsx`, hapus `.gitkeep` + tsbuildinfo |
 | Root hygiene | laporan audit/tooling di root | laporan → `docs/reports/`, tooling → `scripts/tools/` |
 | Layering | benar | tetap benar (tidak berubah) |
-| AI model | `ai/` | `Backend/ai/` (path relatif checkpoint aman) |
+| AI model | `ai/` | `backend/ai/` (path relatif checkpoint aman) |
 
 ---
 

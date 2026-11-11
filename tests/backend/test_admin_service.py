@@ -1,4 +1,4 @@
-"""Tests for Backend/src/services/admin_service.py.
+"""Tests for backend/src/services/admin_service.py.
 
 Covers the doctor registration flows used by the Admin Dashboard:
 - list_doctors, get_statistics, approve_doctor, reject_doctor, _get_user_email.

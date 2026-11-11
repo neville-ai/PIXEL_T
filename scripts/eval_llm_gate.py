@@ -38,7 +38,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
-BACKEND_DIR = REPO_ROOT / "Backend"
+BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
@@ -518,5 +518,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-
 

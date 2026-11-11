@@ -11,22 +11,22 @@
 
 | Lapisan | Ketergantungan utama | Status |
 |---|---|---|
-| Entry backend | `Backend/run.py` → `app.create_app()` | Stabil |
+| Entry backend | `backend/run.py` → `app.create_app()` | Stabil |
 | API | routes → controllers → services → repositories/core | Stabil |
 | AI | service → `ai.inference.pipeline` → model/preprocessing/segmentation/postprocessing/Grad-CAM | Stabil, dilindungi |
 | Frontend | pages → services → `lib/supabase` / `fetch` backend | Stabil |
 | Database | repository/service → Supabase; migration terpisah | Stabil |
 | Test | pytest + vitest + mock | 190 + 298 lulus |
-| Tooling skripsi | root script → `references/`, `canvas`, `docx` | Tidak runtime |
+| Tooling skripsi | root script → `references/`, `docx`, `@plantuml/core` | Dev-only; terpisah dari aplikasi |
 
-**Tidak ditemukan import melingkar runtime** pada modul Backend/AI/frontend yang diperiksa.
+**Tidak ditemukan import melingkar runtime** pada modul backend/AI/frontend yang diperiksa.
 
 ---
 
 ## 1. Peta Backend
 
 ```text
-Backend/run.py
+backend/run.py
 └── app.create_app()                         app/__init__.py
     ├── app.core.config                     config env
     ├── app.core.errors                     APIError + handler global
@@ -78,32 +78,32 @@ Backend/run.py
 ## 2. Peta Modul AI
 
 ```text
-Backend/ai/config/model_config.py
+backend/ai/config/model_config.py
   └── MODEL_CONFIG (frozen): arsitektur, checkpoint, threshold 0.55,
       TTA scales/orientations, target layer Grad-CAM, postprocessing
 
-Backend/ai/inference/model_service.py
+backend/ai/inference/model_service.py
   └── load checkpoint + device (lazy)
 
-Backend/ai/inference/preprocessing.py
+backend/ai/inference/preprocessing.py
   └── prepare_image: resize 512, ImageNet normalization
 
-Backend/ai/inference/segmentation.py
+backend/ai/inference/segmentation.py
   ├── ModelService
   ├── preprocessing
   └── TTA 5×5 + sigmoid + threshold + count_forward_passes
 
-Backend/ai/inference/postprocessing.py
+backend/ai/inference/postprocessing.py
   └── morphology, area filter, fill holes, measure_mask
 
-Backend/ai/inference/gradcam.py
+backend/ai/inference/gradcam.py
   ├── ModelService
   └── target layer dari MODEL_CONFIG; heatmap/overlay
 
-Backend/ai/inference/domain_validator.py
+backend/ai/inference/domain_validator.py
   └── heuristik warna/tekstur -> DomainDecision
 
-Backend/ai/inference/pipeline.py
+backend/ai/inference/pipeline.py
   ├── domain_validator
   ├── preprocessing
   ├── segmentation.predict
@@ -188,7 +188,6 @@ main.tsx
 | react-router-dom | `AppRoutes` | A | routing/guard |
 | `@supabase/supabase-js` | auth/session/profile | A | anon key saja |
 | lucide-react | ikon UI | A | presentasional |
-| `sharp` | aset/gambar (build/tooling) | B | jangan hapus tanpa cek script |
 | vite, @vitejs/plugin-react | build | A | dev/build |
 | typescript | typecheck | A | `tsc -b` |
 | vitest, jsdom, @testing-library/react | test | A | 298 tes |
@@ -198,10 +197,11 @@ main.tsx
 
 | Paket | Dipakai oleh | Kategori | Catatan |
 |---|---|---|---|
-| `docx` | `generate_bab4.js` | F | generator dokumen |
-| `canvas` | rasterisasi/render | F | tooling diagram |
-| `@supabase/*` | script/tooling (jika ada) | F | bukan runtime utama |
-| `sharp` (frontend) | aset | B | cek pemakaian sebelum hapus |
+| `docx` | `scripts/tools/diagrams/generate_bab4.js` | F | root dev dependency untuk generator dokumen |
+| `@plantuml/core` | `scripts/tools/diagrams/render_erd.mjs`, `test_render.mjs` | F | root dev dependency; renderer perlu pemeriksaan runtime terpisah |
+| Pillow | `scripts/tools/diagrams/rasterize_erd.py`, `rasterize_svg.py` | F | sudah tersedia dari dependency metadata Python |
+| `sharp` | tidak ditemukan pemakai di frontend atau tooling | — | dihapus dari manifest frontend pada Tahap 2 |
+| `canvas`, `@supabase/ssr`, root `@supabase/supabase-js` | tidak ditemukan sebagai impor root/tooling | — | dihapus; Supabase JS tetap dideklarasikan pada frontend |
 
 ---
 
@@ -225,7 +225,7 @@ main.tsx
 | D3 | Skrip kalibrasi → `PROJECT_ROOT = Path(__file__).resolve().parents[1]` | Pindah ke subfolder mengubah root | `scripts/*` |
 | D4 | `scripts/verify_c2_calib_match.py` → `scripts/output/b1_1_decision_differences.csv` | Path output relatif | scripts/output |
 | D5 | `analysis_service.py` → 7 modul `ai/inference` | Nama/signature publik dilindungi | `analysis_service.py:20-25` |
-| D6 | `Frontend/src/utils/analysis.ts` → env `VITE_API_BASE_URL` | Perubahan base URL memutus API | `analysis.ts` |
+| D6 | `frontend/src/utils/analysis.ts` → env `VITE_API_BASE_URL` | Perubahan base URL memutus API | `analysis.ts` |
 | D7 | Checkpoint path dari `MODEL_CHECKPOINT_PATH` | Path absolut/relatif; test hash | `model_config.py`, `core/config.py` |
 
 **Tindakan:** jangan pindahkan D1–D4 tanpa penyesuaian path dan test; jangan ubah D5–D7 tanpa persetujuan.
@@ -245,7 +245,7 @@ main.tsx
 | `scripts/` subfolder | Tidak sebelum import/path diverifikasi | Uji skrip |
 | `ai/**` | **Tidak** | Dilindungi |
 | `database/migrations/**` | **Tidak** | Schema/RLS |
-| `Backend/src/routes/**` | **Tidak** tanpa approval | API contract |
+| `backend/src/routes/**` | **Tidak** tanpa approval | API contract |
 
 ---
 

@@ -18,7 +18,7 @@
 | 5 | Tidak ada perubahan arsitektur/AI/DB/auth/API | ✅ 18 modified/deleted + 24 untracked; perubahan konfigurasi/tes/laporan hanya yang dilaporkan; file dilindungi tidak tersentuh |
 | 6 | Klaim "tidak ada fitur rusak" | ⚠️ Sebagian didukung tes otomatis; sebagian berbasis pembacaan kode |
 | 7 | File penelitian/notebook/skrip/diagram/utama | ✅ Semua keberadaan & ukuran file kunci utuh |
-| 8 | `.env` masuk staging / berpotensi di-commit | ✅ Staging kosong; `.env` tidak ter-track; `Backend/.env` & `Frontend/.env` di-ignore; hanya `.env.example` (root) ter-track |
+| 8 | `.env` masuk staging / berpotensi di-commit | ✅ Staging kosong; `.env` tidak ter-track; `backend/.env` & `frontend/.env` di-ignore; hanya `.env.example` (root) ter-track |
 | 9 | Tahap cleanup / commit / push | ❌ Belum dilakukan (sesuai instruksi) |
 
 ---
@@ -29,10 +29,10 @@
 
 | # | File | Diff | Dampak terhadap aplikasi |
 |---|---|---|---|
-| 1 | `Backend/src/core/config.py` | `LLM_VALIDATION_TIMEOUT_S`: default `'15.0'` → `'30.0'` (1 line) | **Timeout default LLM naik 15→30 detik.** Tidak mengubah fitur; hanya default. Runtime kini memakai 30.0 lewat `Config`. |
-| 2 | `Backend/src/services/llm_image_validator.py` | +`RESPONSE_SCHEMA` (JSON schema strict); `-temperature=0.0`; `+response_schema`, `+thinking_config=ThinkingConfig(thinking_level="low")`, `+max_output_tokens=1024`; default `timeout_s` 15.0 → 30.0 | **Konfigurasi Gemini diperketat/berubah:** JSON output ketat + skema + thinking low + batas token + timeout. Fail-closed tetap; urutan heuristik→LLM tetap. |
-| 3 | `Backend/requirements.txt` | +3 baris: komentar + `google-genai>=3.0.0,<3.1.0` | **Dependency baru** untuk SDK yang sudah diimpor. Reproducibility. |
-| 4 | `tests/Backend/test_llm_image_validator.py` | +2 tes baru (`test_generate_content_config_uses_strict_schema_and_low_thinking`, `test_default_timeout_is_30_seconds`); update tes B1 (15000→30000) & hapus `timeout_s=15.0` eksplisit | **Tes diperbarui** mengikuti perubahan konfigurasi/timeout. |
+| 1 | `backend/src/core/config.py` | `LLM_VALIDATION_TIMEOUT_S`: default `'15.0'` → `'30.0'` (1 line) | **Timeout default LLM naik 15→30 detik.** Tidak mengubah fitur; hanya default. Runtime kini memakai 30.0 lewat `Config`. |
+| 2 | `backend/src/services/llm_image_validator.py` | +`RESPONSE_SCHEMA` (JSON schema strict); `-temperature=0.0`; `+response_schema`, `+thinking_config=ThinkingConfig(thinking_level="low")`, `+max_output_tokens=1024`; default `timeout_s` 15.0 → 30.0 | **Konfigurasi Gemini diperketat/berubah:** JSON output ketat + skema + thinking low + batas token + timeout. Fail-closed tetap; urutan heuristik→LLM tetap. |
+| 3 | `backend/requirements.txt` | +3 baris: komentar + `google-genai>=3.0.0,<3.1.0` | **Dependency baru** untuk SDK yang sudah diimpor. Reproducibility. |
+| 4 | `tests/backend/test_llm_image_validator.py` | +2 tes baru (`test_generate_content_config_uses_strict_schema_and_low_thinking`, `test_default_timeout_is_30_seconds`); update tes B1 (15000→30000) & hapus `timeout_s=15.0` eksplisit | **Tes diperbarui** mengikuti perubahan konfigurasi/timeout. |
 
 ### 1.2 File Untracked Baru (10 file saat review; status terkini: 24 untracked)
 
@@ -46,8 +46,8 @@
 | 6 | `UNUSED_FILES_AUDIT.md` | Laporan #6 |
 | 7 | `REGRESSION_TEST_REPORT.md` | Laporan #7 |
 | 8 | `FINAL_AUDIT_REPORT.md` | Laporan #8 |
-| 9 | `Backend/.env.example` | Template env backend (baru) |
-| 10 | `Frontend/.env.example` | Template env frontend (baru) |
+| 9 | `backend/.env.example` | Template env backend (baru) |
+| 10 | `frontend/.env.example` | Template env frontend (baru) |
 
 ### 1.3 File Modified (saat review: 5 file; status terkini: 18 modified/deleted) — ringkasan dampak total
 
@@ -55,7 +55,7 @@
 - **Konfigurasi LLM:** timeout default 30.0 & SDK config → **perilaku LLM berubah** (JSON strict, thinking low, token cap); **fail-closed dipertahankan**; urutan gate terjaga.
 - **Tes:** diperbarui & ditambah → suite lulus (190 passed/1 skipped LLM; total 190 passed/1 skipped).
 - **Dokumentasi:** README ditambah → tidak memengaruhi runtime.
-- **Template env:** Backend/frontend — **tidak memengaruhi runtime** (hanya template).
+- **Template env:** backend/frontend — **tidak memengaruhi runtime** (hanya template).
 
 ---
 
@@ -63,12 +63,12 @@
 
 | # | Temuan | Bukti |
 |---|---|---|
-| T1 | `google-genai` tidak tercantum di `Backend/requirements.txt` sebelum perubahan (F6) | Diff requirements + laporan; import SDK sukses; SDK terpasang `3.0.0` |
+| T1 | `google-genai` tidak tercantum di `backend/requirements.txt` sebelum perubahan (F6) | Diff requirements + laporan; import SDK sukses; SDK terpasang `3.0.0` |
 | T2 | Default timeout LLM `15.0` → `30.0` (F3/T3) | Diff `config.py`; runtime kini 30.0 via `Config`; fallback service diselaraskan ke `30.0` pada cleanup |
-| T3 | `getCurrentUser` tidak terpakai di `Frontend/src` (F7) | Grep menyeluruh → hanya definisi di `auth.ts:284`; **dihapus pada cleanup** |
+| T3 | `getCurrentUser` tidak terpakai di `frontend/src` (F7) | Grep menyeluruh → hanya definisi di `auth.ts:284`; **dihapus pada cleanup** |
 | T4 | Fail-closed domain validation terjaga; tidak ada bypass | `llm_image_validator.py` + `analysis_service.py:_require_domain_accept` (`:1097`); tes `test_llm_image_validator` lulus |
 | T5 | Model checkpoint tetap valid (SHA-256 cocok `46521AE9…B581`, size 135.644.553 B) | Verifikasi hash & tes model integration lulus |
-| T6 | Keamanan dasar terjaga: staging kosong, `.env` tidak ter-track, hanya `.env.example` ter-track, Backend/frontend `.env` di-ignore | `git status`, `git ls-files`, `git check-ignore`, `git diff --cached` |
+| T6 | Keamanan dasar terjaga: staging kosong, `.env` tidak ter-track, hanya `.env.example` ter-track, backend/frontend `.env` di-ignore | `git status`, `git ls-files`, `git check-ignore`, `git diff --cached` |
 | T7 | Pipeline API contract & arsitektur AI tidak berubah | `git diff --name-only` (saat review) hanya 5 file modified; status terkini 18 modified/deleted + 24 untracked; file dilindungi tidak tersentuh |
 
 ---
@@ -77,7 +77,7 @@
 
 | # | Temuan | Alasan belum terbukti |
 |---|---|---|
-| U1 | Apakah `getCurrentUser` dipakai di luar `Frontend/src` (root-level file, hooks lain, utils lain) | **Terbukti tidak ada** setelah grep menyeluruh; fungsi sudah dihapus pada cleanup. |
+| U1 | Apakah `getCurrentUser` dipakai di luar `frontend/src` (root-level file, hooks lain, utils lain) | **Terbukti tidak ada** setelah grep menyeluruh; fungsi sudah dihapus pada cleanup. |
 | U2 | Apakah polling `NewAnalysis` benar-benar tanpa batas maksimum (F8) / fetch tanpa timeout (F2) | Timeout fetch sudah diselesaikan pada cleanup; batas polling `NewAnalysis` masih wajib (Langkah 2 Tahap 7, disetujui). |
 | U3 | Live integration: Supabase + Gemini + full upload→gate→storage→pipeline→polling flow di lingkungan nyata | Tes saat ini memakai mock/konfigurasi; belum dijalankan end-to-end live. |
 | U4 | Dampak runtime dari perubahan SDK config Gemini (thinking low, JSON strict) terhadap performa/akurasi perlu dipantau di field klinis (hasil audit LLM sebelumnya: 504 / `is_colonoscopy=unknown`, confidence 0.0) | Perubahan sudah di-commit? **Belum di-commit**; hasil produksi belum diuji ulang. |
@@ -96,7 +96,7 @@
 | R5 | Folder `.gitkeep`-only (10+) & artefak build/log — kandidat cleanup | Rendah |
 | R6 | Konsistensi antar-dokumen belum 100% (liar §8.3) | Rendah (dokumentasi) |
 | R7 | Live LLM/Supabase/end-to-end belum diuji | Sedang (operasional) |
-| R8 | `SECRET_KEY` di `Backend/.env.example` berisi nilai dev default | Rendah (hygiene) |
+| R8 | `SECRET_KEY` di `backend/.env.example` berisi nilai dev default | Rendah (hygiene) |
 
 ---
 

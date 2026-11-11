@@ -16,6 +16,7 @@ import { Modal } from '@/components/ui/Modal';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { API_BASE_URL } from '@/utils/analysis';
 
 // --- Types ---
 
@@ -41,11 +42,9 @@ interface Stats {
 
 // --- API helpers ---
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-
 async function fetchAdminDoctors(token: string, status?: string): Promise<{ success: boolean; data?: DoctorItem[] }> {
   const params = status ? `?status=${status}` : '';
-  const res = await fetch(`${API_BASE}/api/admin/doctors${params}`, {
+  const res = await fetch(`${API_BASE_URL}/admin/doctors${params}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -53,7 +52,7 @@ async function fetchAdminDoctors(token: string, status?: string): Promise<{ succ
 }
 
 async function fetchAdminStats(token: string): Promise<{ success: boolean; data?: Stats }> {
-  const res = await fetch(`${API_BASE}/api/admin/doctors/stats`, {
+  const res = await fetch(`${API_BASE_URL}/admin/doctors/stats`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -61,7 +60,7 @@ async function fetchAdminStats(token: string): Promise<{ success: boolean; data?
 }
 
 async function fetchAdminDoctorDetail(token: string, doctorId: string): Promise<{ success: boolean; data?: DoctorItem }> {
-  const res = await fetch(`${API_BASE}/api/admin/doctors/${doctorId}`, {
+  const res = await fetch(`${API_BASE_URL}/admin/doctors/${doctorId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -69,7 +68,7 @@ async function fetchAdminDoctorDetail(token: string, doctorId: string): Promise<
 }
 
 async function approveDoctor(token: string, doctorId: string): Promise<{ success: boolean }> {
-  const res = await fetch(`${API_BASE}/api/admin/doctors/${doctorId}/approve`, {
+  const res = await fetch(`${API_BASE_URL}/admin/doctors/${doctorId}/approve`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -78,7 +77,7 @@ async function approveDoctor(token: string, doctorId: string): Promise<{ success
 }
 
 async function rejectDoctor(token: string, doctorId: string, reason?: string): Promise<{ success: boolean }> {
-  const res = await fetch(`${API_BASE}/api/admin/doctors/${doctorId}/reject`, {
+  const res = await fetch(`${API_BASE_URL}/admin/doctors/${doctorId}/reject`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,

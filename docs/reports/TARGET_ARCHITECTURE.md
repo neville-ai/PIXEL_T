@@ -25,13 +25,13 @@ Yang **TIDAK berubah**: API contract, database schema/RLS, Supabase auth/storage
 
 | Area | Kondisi | Bukti |
 |---|---|---|
-| Backend | Flask app factory di `Backend/run.py` → `app.create_app()`; layering lengkap | `Backend/run.py:7-15`, `Backend/src/__init__.py:8-33` |
-| Routes | 3 blueprint: health, analysis, admin (`/api`) | `Backend/src/routes/__init__.py:6-10` |
-| Config | `core/config.py` terpusat dari `.env`; LLM timeout default 30.0 s | `Backend/src/core/config.py:1-76` |
-| AI | `Backend/ai/inference/*`: U-Net+ResNet50, TTA 5×5, threshold 0.55, Grad-CAM layer `decoder.blocks.4.conv2.0`, checkpoint SHA-256 terverifikasi | `Backend/ai/config/model_config.py`, `Backend/ai/inference/*` |
-| Domain/ LLM gate | Heuristik dulu, LLM (Gemini) fail-closed, tanpa bypass | `Backend/ai/inference/domain_validator.py`, `llm_image_validator.py` |
-| Auth | Supabase Bearer token, role admin/dokter, account status pending/approved/rejected | `Backend/src/core/auth.py` |
-| Frontend | React 18 + Vite 6, guard per role, `services/*.ts` terpusat | `Frontend/src/{AppRoutes.tsx,AuthContext.tsx,services/*.ts}` |
+| Backend | Flask app factory di `backend/run.py` → `app.create_app()`; layering lengkap | `backend/run.py:7-15`, `backend/src/__init__.py:8-33` |
+| Routes | 3 blueprint: health, analysis, admin (`/api`) | `backend/src/routes/__init__.py:6-10` |
+| Config | `core/config.py` terpusat dari `.env`; LLM timeout default 30.0 s | `backend/src/core/config.py:1-76` |
+| AI | `backend/ai/inference/*`: U-Net+ResNet50, TTA 5×5, threshold 0.55, Grad-CAM layer `decoder.blocks.4.conv2.0`, checkpoint SHA-256 terverifikasi | `backend/ai/config/model_config.py`, `backend/ai/inference/*` |
+| Domain/ LLM gate | Heuristik dulu, LLM (Gemini) fail-closed, tanpa bypass | `backend/ai/inference/domain_validator.py`, `llm_image_validator.py` |
+| Auth | Supabase Bearer token, role admin/dokter, account status pending/approved/rejected | `backend/src/core/auth.py` |
+| Frontend | React 18 + Vite 6, guard per role, `services/*.ts` terpusat | `frontend/src/{AppRoutes.tsx,AuthContext.tsx,services/*.ts}` |
 | Database | 8 migrasi SQL + verifikasi, Supabase Auth/Storage | `database/migrations/001-008.sql` |
 | Tests | pytest 190 passed / 1 skipped; vitest 298 passed / 19 file | Fase 3 (dijalankan ulang) |
 | Build | `tsc -b && vite build` sukses | Fase 3 |
@@ -43,10 +43,10 @@ Yang **TIDAK berubah**: API contract, database schema/RLS, Supabase auth/storage
 |---|---|---|---|
 | A1 | Skrip diagram tooling di root (7 file) bercampur dengan berkas proyek | root: `generate_bab4.js`, `rasterize_erd.py`, `rasterize_svg.py`, `render_erd.mjs`, `test_render.mjs`, `test_field.puml`, `test_field.svg` | Root terlihat kacau; tidak ada dampak runtime |
 | A2 | `.gitignore` tidak mencakup secara eksplisit `calibration_data/`, `references/`, `scripts/output/`, `*.log`, `.freebuff/`, `.env` | `.gitignore` | File log/artefak bisa terlacak secara tidak sengaja |
-| A3 | Tidak ada `Backend/.env.example` dan `Frontend/.env.example`; hanya root `.env.example` | root `.env.example` | Template spesifik sub-proyek tidak tersedia |
+| A3 | Tidak ada `backend/.env.example` dan `frontend/.env.example`; hanya root `.env.example` | root `.env.example` | Template spesifik sub-proyek tidak tersedia |
 | A4 | `README.md` belum memberikan instruksi 2-terminal yang jelas (backend port 5000, frontend port 5173) | `README.md` | Developer onboarding kurang terstruktur |
-| A5 | Folder `.gitkeep`-only (10 direktori) + `types/` dan `utils/` kosong di frontend | `Backend/src/{models,schemas,utils}`, `Frontend/src/{types,utils}`, dll. | Konsistensi struktur |
-| A6 | Artefak build dan log di working tree (gitignored, regenerable) | `Frontend/dist`, `Frontend/tsconfig.tsbuildinfo`, `backend_foreground*.log` | Noise di working tree |
+| A5 | Folder `.gitkeep`-only (10 direktori) + `types/` dan `utils/` kosong di frontend | `backend/src/{models,schemas,utils}`, `frontend/src/{types,utils}`, dll. | Konsistensi struktur |
+| A6 | Artefak build dan log di working tree (gitignored, regenerable) | `frontend/dist`, `frontend/tsconfig.tsbuildinfo`, `backend_foreground*.log` | Noise di working tree |
 
 ---
 
@@ -68,13 +68,13 @@ WEB_PIXELT/
 │       ├── test_render.mjs
 │       ├── test_field.puml
 │       └── test_field.svg
-├── Backend/
+├── backend/
 │   ├── .env.example          # BARU — template spesifik backend
 │   ├── .env                  # di-gitignore (tidak di-commit)
 │   ├── run.py                # tidak berubah
 │   ├── app/                  # tidak berubah struktur layering
 │   └── requirements.txt      # ditambahkan: google-genai>=3.0.0,<3.1.0 (kompatibilitas reproducibility)
-├── Frontend/
+├── frontend/
 │   ├── .env.example          # BARU — template spesifik frontend (VITE_*)
 │   ├── .env                  # di-gitignore (tidak di-commit)
 │   ├── dist/                 # build artifact (gitignored, regenerable)
@@ -93,11 +93,11 @@ WEB_PIXELT/
 |---|---|---|
 | Root skrip diagram | Dipindahkan (`git mv`) ke `_archive/diagram_tools/` | **DITUNDA** (audit: Langkah 4 skrip diagram; ditunda karena path `generate_bab4.js` bergantung `__dirname`) |
 | `.gitignore` | Tambahkan baris eksplisit: `calibration_data/`, `references/`, `scripts/output/`, `*.log`, `.freebuff/`, `.env` | Mencegah file log/data terlacak secara tidak sengaja; `_archive/` **tidak** di-ignore |
-| `Backend/.env.example` | Baru, berisi variabel Flask, Supabase, model, Gemini | Template pendamping spesifik sub-proyek |
-| `Frontend/.env.example` | Baru, berisi `VITE_*` | Template pendamping spesifik sub-proyek |
+| `backend/.env.example` | Baru, berisi variabel Flask, Supabase, model, Gemini | Template pendamping spesifik sub-proyek |
+| `frontend/.env.example` | Baru, berisi `VITE_*` | Template pendamping spesifik sub-proyek |
 | `README.md` | Tambah instruksi 2-terminal (Backend: venv → `pip install` → `python run.py` port 5000; Frontend: `npm install` → `npm run dev` port 5173) | Panduan developer akurat terhadap kode aktual |
-| `Backend/requirements.txt` | Tambah `google-genai>=3.0.0,<3.1.0` | Paket diimpor `llm_image_validator.py:116,181` tapi belum tercantum pada saat perubahan; reproducibility (sudah ada di working tree) |
-| `Backend/src/core/config.py` + `llm_image_validator.py` + tes | Terapkan perubahan Gemini yang belum di-commit (response_mime_type JSON, response_schema, thinking_config low, max_output_tokens 1024, timeout 30.0 s, retry attempts=1) | Sudah ada di working tree branch `fitur/validasi-input`; diformalisasikan |
+| `backend/requirements.txt` | Tambah `google-genai>=3.0.0,<3.1.0` | Paket diimpor `llm_image_validator.py:116,181` tapi belum tercantum pada saat perubahan; reproducibility (sudah ada di working tree) |
+| `backend/src/core/config.py` + `llm_image_validator.py` + tes | Terapkan perubahan Gemini yang belum di-commit (response_mime_type JSON, response_schema, thinking_config low, max_output_tokens 1024, timeout 30.0 s, retry attempts=1) | Sudah ada di working tree branch `fitur/validasi-input`; diformalisasikan |
 | `scripts/` | Pertahankan; re-rapihkan ke subfolder **opsional**, hanya setelah bukti impor antar-skrip tetap berjalan | Risiko regresi tinggi pada skrip kalibrasi/evaluasi |
 
 ---
@@ -108,12 +108,12 @@ Daftar berikut **tidak boleh diubah, dipindahkan, atau dihapus** dalam refactori
 
 1. **Nama kelas & fungsi backend:** `AnalysisController`, `AnalysisService`, `AnalysisRepository`, `StorageService`, `AnalysisJobQueue`, `AnalysisProgressReporter`, `APIError`, `AIInferenceFunctions`, `ModelService`, `ModelConfig`, `PipelineResult`, `SegmentationResult`, `GradCAMResult`.
 2. **Database & tabel:** `analyses`, `doctor_profiles`, `auth_users`; seluruh `database/migrations/*.sql` dan `verify_doctor_registration.sql`.
-3. **AI/ML:** `Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` (+ SHA-256 `46521AE90D12F57F77A7B9921881910B41071DBBB1EFF4D2172A2C437564C581`), `Backend/ai/config/model_config.py`, seluruh `Backend/ai/inference/*` (preprocessing, segmentation, postprocessing, gradcam, domain_validator, pipeline, model_service).
+3. **AI/ML:** `backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` (+ SHA-256 `46521AE90D12F57F77A7B9921881910B41071DBBB1EFF4D2172A2C437564C581`), `backend/ai/config/model_config.py`, seluruh `backend/ai/inference/*` (preprocessing, segmentation, postprocessing, gradcam, domain_validator, pipeline, model_service).
 4. **AI gate & threshold:** threshold 0.55, input 512×512, normalisasi ImageNet, TTA 5 skala × 5 orientasi, Grad-CAM target layer `decoder.blocks.4.conv2.0`, domain validation gate heuristik→LLM fail-closed.
-5. **Auth & keamanan:** `Backend/src/core/auth.py`, `Backend/src/core/supabase.py`, `.env` (backend & frontend, tidak di-commit), `.env.example` root.
-6. **API contract:** `Backend/src/routes/*`, `Backend/src/controllers/*`, `Frontend/src/utils/*` (path, method, respons, nama field FormData).
-7. **Entry point & build:** `Backend/run.py`, `Frontend/src/main.tsx`, `Frontend/src/App.tsx`, `Frontend/src/routes/AppRoutes.tsx`, `Frontend/vite.config.ts`, `Frontend/tsconfig.json`, `Frontend/tailwind.config.js`, `Frontend/postcss.config.js`, `Frontend/index.html`.
-8. **Tests:** seluruh `tests/**` dan `Frontend/src/**/*.test.*`.
+5. **Auth & keamanan:** `backend/src/core/auth.py`, `backend/src/core/supabase.py`, `.env` (backend & frontend, tidak di-commit), `.env.example` root.
+6. **API contract:** `backend/src/routes/*`, `backend/src/controllers/*`, `frontend/src/utils/*` (path, method, respons, nama field FormData).
+7. **Entry point & build:** `backend/run.py`, `frontend/src/main.tsx`, `frontend/src/App.tsx`, `frontend/src/routes/AppRoutes.tsx`, `frontend/vite.config.ts`, `frontend/tsconfig.json`, `frontend/tailwind.config.js`, `frontend/postcss.config.js`, `frontend/index.html`.
+8. **Tests:** seluruh `tests/**` dan `frontend/src/**/*.test.*`.
 9. **Artefak penelitian:** `research/*`, `scripts/output/*`, `calibration_data/*`, `references/*`, `LUCIT-master/`.
 10. **Dokumentasi skripsi:** `docs/PRD_PIXEL-T_FINAL.md`, `docs/StyleGuide.md`, `docs/FunctionalSpecification.md`, `docs/APIContract.md`, `docs/DataModelSpecification.md`, `docs/ModelIntegrationSpecification.md`, `diagram-skripsi/*`.
 
@@ -136,9 +136,9 @@ Dikasihkan dari `docs/audit/refactor_lucit_plan.md` R1, disesuaikan dengan branc
 
 ### Langkah 3: Template Lingkungan Pendamping
 
-- Buat `Backend/.env.example`: variabel Flask (APP_ENV, SECRET_KEY, host, port, CORS), Supabase URL/anon/service role/bucket, model path/device/inference, Gemini model/timeout/conf.
-- Buat `Frontend/.env.example`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_URL`.
-- Pertahankan root `.env.example` tanpa merusak `tests/Frontend/test_frontend_env_safety.py`.
+- Buat `backend/.env.example`: variabel Flask (APP_ENV, SECRET_KEY, host, port, CORS), Supabase URL/anon/service role/bucket, model path/device/inference, Gemini model/timeout/conf.
+- Buat `frontend/.env.example`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_URL`.
+- Pertahankan root `.env.example` tanpa merusak `tests/frontend/test_frontend_env_safety.py`.
 - Verifikasi: `test_frontend_env_safety.py` lulus.
 
 ### Langkah 4: Pembaruan `README.md` (Panduan 2-Terminal)
@@ -180,7 +180,7 @@ Dikasihkan dari `docs/audit/refactor_lucit_plan.md` R1, disesuaikan dengan branc
 | pytest | ≥190 passed, 1 skipped, 0 failed | `python -m pytest tests/ ...` |
 | vitest | ≥298 passed, 0 failed | `npm test` |
 | Build frontend | 0 error | `npm run build` |
-| Hash model checkpoint | cocok SHA-256 terverifikasi | `Backend/ai/config/model_config.py` |
+| Hash model checkpoint | cocok SHA-256 terverifikasi | `backend/ai/config/model_config.py` |
 | API contract | tidak ada perubahan path/method/respons | bandingkan `routes/*` vs `services/*.ts` |
 | Fitur AI/ML | identik (threshold, TTA, Grad-CAM, checkpoint) | tes AI tetap lulus |
 | Root bersih | tidak ada skrip diagram di root | `ls root` |

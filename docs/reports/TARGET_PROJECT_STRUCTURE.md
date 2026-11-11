@@ -10,7 +10,7 @@
 
 ## 0. Keputusan Utama
 
-1. **Tidak memaksa seluruh proyek masuk `Backend/` + `Frontend/`.**
+1. **Tidak memaksa seluruh proyek masuk `backend/` + `frontend/`.**
 2. **Tidak menyalin kelemahan LUCIT** (app global, password plaintext, base64 DB, error handling per-route, tanpa test).
 3. **Tidak mengubah** API contract, DB schema/RLS, auth, Supabase, atau AI/ML.
 4. **Tidak menghapus** checkpoint, dataset, notebook, `.env`, `.env.example`, `.gitignore`, lockfile, migration, `references`, kalibrasi, skrip diagram, `LUCIT-master`, `node_modules`, `.venv`.
@@ -25,7 +25,7 @@ WEB_PIXELT/
 ├── README.md                         # panduan 2-terminal + arsitektur 3 pilar
 ├── .env.example                      # template root (dipertahankan)
 ├── .gitignore                        # env/dependency/model/dataset/log
-├── Backend/
+├── backend/
 │   ├── .env.example                  # template backend
 │   ├── requirements.txt              # termasuk google-genai
 │   ├── run.py                        # entry point
@@ -52,7 +52,7 @@ WEB_PIXELT/
 │       │   └── llm_image_validator.py
 │       └── repositories/
 │           └── analysis_repository.py
-├── Frontend/
+├── frontend/
 │   ├── .env.example                  # template VITE_*
 │   ├── package.json / lock
 │   ├── index.html
@@ -93,9 +93,9 @@ WEB_PIXELT/
 │   └── verify_doctor_registration.sql
 ├── tests/
 │   ├── conftest.py
-│   ├── Backend/*.py                  # 145 passed, 1 skipped
+│   ├── backend/*.py                  # 145 passed, 1 skipped
 │   ├── ai/*.py                       # AI unit/integration
-│   └── Frontend/test_frontend_env_safety.py
+│   └── frontend/test_frontend_env_safety.py
 ├── research/                         # F — bukti penelitian
 │   ├── ...config.json
 │   ├── ...evaluation_results.csv
@@ -135,12 +135,12 @@ WEB_PIXELT/
 
 | Area | Alasan |
 |---|---|
-| `Backend/ai/config/model_config.py`, `Backend/ai/inference/*` | Model, threshold, TTA, Grad-CAM — dilindungi |
-| `Backend/ai/models/*.pth` | Checkpoint produksi |
-| `Backend/src/routes/*` | API contract |
-| `Backend/src/controllers/*` | Request handling; admin envelope diselaraskan internal |
-| `Backend/src/core/*` | Auth, config, error, Supabase |
-| `Frontend/src/**` | UI yang sudah berfungsi |
+| `backend/ai/config/model_config.py`, `backend/ai/inference/*` | Model, threshold, TTA, Grad-CAM — dilindungi |
+| `backend/ai/models/*.pth` | Checkpoint produksi |
+| `backend/src/routes/*` | API contract |
+| `backend/src/controllers/*` | Request handling; admin envelope diselaraskan internal |
+| `backend/src/core/*` | Auth, config, error, Supabase |
+| `frontend/src/**` | UI yang sudah berfungsi |
 | `database/migrations/*` | Schema/RLS |
 | `tests/**` | Bukti regresi |
 | `research/`, `scripts/`, `docs/`, `diagram-skripsi/`, `references/` | Artefak penelitian/skripsi |
@@ -184,7 +184,7 @@ WEB_PIXELT/
 ## 4. Aturan Struktur untuk Mencegah “Kembali Berantakan”
 
 1. **Satu entry point:** backend `run.py`; frontend `main.tsx`; AI `pipeline.py`.
-2. **Satu sumber config:** `Backend/src/core/config.py`, `Frontend/.env`, `Backend/ai/config/model_config.py`.
+2. **Satu sumber config:** `backend/src/core/config.py`, `frontend/.env`, `backend/ai/config/model_config.py`.
 3. **Satu client Supabase per konteks:** backend `core/supabase.py`; frontend `lib/supabase.ts`.
 4. **Route tipis:** route hanya dekorator, parsing request minimal, dan panggil controller.
 5. **Controller tidak mengakses DB langsung:** gunakan service/repository.

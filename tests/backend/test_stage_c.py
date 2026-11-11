@@ -161,13 +161,13 @@ class TestGunicornConfiguration:
         return pathlib.Path(__file__).resolve().parents[2]
 
     def test_gunicorn_config_exists(self):
-        cfg_path = self._base / 'Backend' / 'gunicorn.conf.py'
+        cfg_path = self._base / 'backend' / 'gunicorn.conf.py'
         assert cfg_path.exists(), "gunicorn.conf.py not found"
 
     def test_workers_is_one(self):
         """Must have exactly one worker for in-memory queue safety."""
         import importlib.util
-        cfg_path = self._base / 'Backend' / 'gunicorn.conf.py'
+        cfg_path = self._base / 'backend' / 'gunicorn.conf.py'
         spec = importlib.util.spec_from_file_location("gcfg", cfg_path)
         cfg = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cfg)
@@ -175,7 +175,7 @@ class TestGunicornConfiguration:
 
     def test_worker_class_is_sync(self):
         import importlib.util
-        cfg_path = self._base / 'Backend' / 'gunicorn.conf.py'
+        cfg_path = self._base / 'backend' / 'gunicorn.conf.py'
         spec = importlib.util.spec_from_file_location("gcfg", cfg_path)
         cfg = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cfg)
@@ -183,7 +183,7 @@ class TestGunicornConfiguration:
 
     def test_timeout_values_reasonable(self):
         import importlib.util
-        cfg_path = self._base / 'Backend' / 'gunicorn.conf.py'
+        cfg_path = self._base / 'backend' / 'gunicorn.conf.py'
         spec = importlib.util.spec_from_file_location("gcfg", cfg_path)
         cfg = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cfg)
@@ -192,7 +192,7 @@ class TestGunicornConfiguration:
 
     def test_bind_localhost_only(self):
         import importlib.util
-        cfg_path = self._base / 'Backend' / 'gunicorn.conf.py'
+        cfg_path = self._base / 'backend' / 'gunicorn.conf.py'
         spec = importlib.util.spec_from_file_location("gcfg", cfg_path)
         cfg = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cfg)
@@ -200,7 +200,7 @@ class TestGunicornConfiguration:
 
     def test_threads_single(self):
         import importlib.util
-        cfg_path = self._base / 'Backend' / 'gunicorn.conf.py'
+        cfg_path = self._base / 'backend' / 'gunicorn.conf.py'
         spec = importlib.util.spec_from_file_location("gcfg", cfg_path)
         cfg = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cfg)
@@ -598,12 +598,12 @@ class TestModelSmokeTest:
         return pathlib.Path(__file__).resolve().parents[2]
 
     def test_checkpoint_file_exists(self):
-        cp = self._base / 'Backend' / 'ai' / 'models' / 'PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth'
+        cp = self._base / 'backend' / 'ai' / 'models' / 'PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth'
         assert cp.exists(), f"Checkpoint not found at {cp}"
 
     def test_checkpoint_sha256_matches(self):
         import hashlib
-        cp = self._base / 'Backend' / 'ai' / 'models' / 'PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth'
+        cp = self._base / 'backend' / 'ai' / 'models' / 'PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth'
         digest = hashlib.sha256()
         with cp.open("rb") as f:
             for chunk in iter(lambda: f.read(1024 * 1024), b""):

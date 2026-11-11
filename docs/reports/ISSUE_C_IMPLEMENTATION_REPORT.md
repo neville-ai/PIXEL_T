@@ -90,17 +90,17 @@ Tidak ada. Kami menyimpulkan bahwa domain validation sudah memiliki pertahanan y
 Menjalankan suite penuh setelah Tahap 6 (termasuk test Tahap 6 baru) dan Tahap 7 (test belum ada):
 
 - `pytest tests/ -q` → **247 passed, 1 skipped** (baseline Tahap 6) + **16 passed** (test Tahap 6 baru) = **247 passed, 1 skipped**
-- `python -m compileall Backend/src Backend/ai tests` → exit 0
+- `python -m compileall backend/src backend/ai tests` → exit 0
 
 Semua test terkait validasi domain melewati (misalnya, `test_analysis.py` mencakup kasus positif/negatif untuk domain validation).
 
 ---
 
-## 6. Konfirmasi checkpoint & Backend/ai
+## 6. Konfirmasi checkpoint & backend/ai
 
-- **Checkpoint:** `Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` (size 135644553 bytes) SHA-256 = 46521ae90d12f57f77a7b9921881910b41071dbbb1eff4d2172a2c437564c581 ✅
-- **Backend/ai:** Tidak ada perubahan sumber (hanya hasil compileall `__pycache__`). Berkas terlindungi.
-- **Berubah:** Tidak ada perubahan dalam `Backend/ai/*.py` selain `pycache`.
+- **Checkpoint:** `backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` (size 135644553 bytes) SHA-256 = 46521ae90d12f57f77a7b9921881910b41071dbbb1eff4d2172a2c437564c581 ✅
+- **backend/ai:** Tidak ada perubahan sumber (hanya hasil compileall `__pycache__`). Berkas terlindungi.
+- **Berubah:** Tidak ada perubahan dalam `backend/ai/*.py` selain `pycache`.
 
 ---
 

@@ -255,7 +255,7 @@
 
 ## I. Matriks Kesesuaian ERD dengan Implementasi
 
-| No. | Elemen ERD | Implementasi Database | Implementasi Frontend/Backend | Bukti Migration | Bukti Kode | Status | Rekomendasi |
+| No. | Elemen ERD | Implementasi Database | Implementasi frontend/Backend | Bukti Migration | Bukti Kode | Status | Rekomendasi |
 |---|---|---|---|---|---|---|---|
 | 1 | Entitas `User (auth.users)` | `auth.users` | Auth service/context | Bawaan Auth | `auth.ts` L131–188, L297–334 | TERVERIFIKASI | Pertahankan |
 | 2 | Entitas `doctor_profiles` | `public.doctor_profiles` | Profil, admin | 004, 006, 007, 008 | `profile.ts`; `admin_service.py` | TERVERIFIKASI | Pertahankan |

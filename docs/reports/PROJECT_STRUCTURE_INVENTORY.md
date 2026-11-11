@@ -10,7 +10,7 @@
 
 ## 0. Ringkasan Eksekutif
 
-PIXEL-T bukan sekadar aplikasi web: ia menggabungkan **aplikasi Flask**, **SPA React**, **modul inferensi PyTorch**, **migration Supabase**, **test suite**, serta **artefak penelitian skripsi**. Karena itu, struktur target tidak boleh dipaksa seluruhnya menjadi `Backend/` + `Frontend/`. Folder `ai/`, `research/`, `scripts/`, `database/`, `docs/`, `diagram-skripsi/`, dan `references/` adalah bagian sah dari proyek penelitian dan harus dipertahankan.
+PIXEL-T bukan sekadar aplikasi web: ia menggabungkan **aplikasi Flask**, **SPA React**, **modul inferensi PyTorch**, **migration Supabase**, **test suite**, serta **artefak penelitian skripsi**. Karena itu, struktur target tidak boleh dipaksa seluruhnya menjadi `backend/` + `frontend/`. Folder `ai/`, `research/`, `scripts/`, `database/`, `docs/`, `diagram-skripsi/`, dan `references/` adalah bagian sah dari proyek penelitian dan harus dipertahankan.
 
 Pada snapshot ini:
 
@@ -62,8 +62,8 @@ WEB_PIXELT/
 ├── test_render.mjs               F  uji render diagram
 ├── test_field.puml/.svg          F  artefak uji diagram
 ├── ai/                            A  modul AI/ML (dilindungi)
-├── Backend/                       A  API Flask
-├── Frontend/                      A  SPA React/Vite
+├── backend/                       A  API Flask
+├── frontend/                      A  SPA React/Vite
 ├── database/                      A  migration & verifikasi SQL
 ├── tests/                         A  unit/integration test
 ├── docs/                          F  spesifikasi & audit skripsi
@@ -87,60 +87,60 @@ Catatan: `dist/`, `tsconfig.tsbuildinfo`, `.pytest_cache/`, dan log runtime bers
 |---|---:|---|---|
 | `ai/__init__.py` | kecil | A | marker package |
 | `ai/README.md` | — | A/F | dokumentasi modul AI |
-| `Backend/ai/config/model_config.py` | 58 | A | `MODEL_CONFIG`: U-Net+ResNet50, input 512, threshold 0.55, TTA, target Grad-CAM, hash checkpoint |
-| `Backend/ai/config/model_config.example.yaml` | — | A/F | contoh konfigurasi |
-| `Backend/ai/config/.gitkeep` | 0 | B | penanda folder; folder sudah berisi file |
-| `Backend/ai/inference/__init__.py` | kecil | A | marker package |
-| `Backend/ai/inference/preprocessing.py` | 22 | A | resize/normalisasi ImageNet |
-| `Backend/ai/inference/segmentation.py` | 114 | A | `predict`, TTA 5×5, sigmoid, threshold, `count_forward_passes` |
-| `Backend/ai/inference/postprocessing.py` | 109 | A | morphology, area filter, fill holes, `measure_mask` |
-| `Backend/ai/inference/gradcam.py` | 153 | A | Grad-CAM deterministik, target layer dari config |
-| `Backend/ai/inference/domain_validator.py` | 276 | A | heuristik domain kolonoskopi (`ACCEPT/REJECT/UNCERTAIN`) |
-| `Backend/ai/inference/pipeline.py` | 155 | A | 5 fase pipeline tanpa side effect persistensi |
-| `Backend/ai/inference/model_service.py` | 119 | A | lazy load checkpoint, device, verifikasi state dict/hash |
-| `Backend/ai/models/.gitkeep` | 0 | A | penanda folder checkpoint; **jangan hapus** |
-| `Backend/ai/models/PIXEL-T_..._best.pth` | 135.644.553 B | A | checkpoint produksi (gitignored, jangan diubah) |
+| `backend/ai/config/model_config.py` | 58 | A | `MODEL_CONFIG`: U-Net+ResNet50, input 512, threshold 0.55, TTA, target Grad-CAM, hash checkpoint |
+| `backend/ai/config/model_config.example.yaml` | — | A/F | contoh konfigurasi |
+| `backend/ai/config/.gitkeep` | 0 | B | penanda folder; folder sudah berisi file |
+| `backend/ai/inference/__init__.py` | kecil | A | marker package |
+| `backend/ai/inference/preprocessing.py` | 22 | A | resize/normalisasi ImageNet |
+| `backend/ai/inference/segmentation.py` | 114 | A | `predict`, TTA 5×5, sigmoid, threshold, `count_forward_passes` |
+| `backend/ai/inference/postprocessing.py` | 109 | A | morphology, area filter, fill holes, `measure_mask` |
+| `backend/ai/inference/gradcam.py` | 153 | A | Grad-CAM deterministik, target layer dari config |
+| `backend/ai/inference/domain_validator.py` | 276 | A | heuristik domain kolonoskopi (`ACCEPT/REJECT/UNCERTAIN`) |
+| `backend/ai/inference/pipeline.py` | 155 | A | 5 fase pipeline tanpa side effect persistensi |
+| `backend/ai/inference/model_service.py` | 119 | A | lazy load checkpoint, device, verifikasi state dict/hash |
+| `backend/ai/models/.gitkeep` | 0 | A | penanda folder checkpoint; **jangan hapus** |
+| `backend/ai/models/PIXEL-T_..._best.pth` | 135.644.553 B | A | checkpoint produksi (gitignored, jangan diubah) |
 
 **Aturan:** jangan mengubah U-Net/ResNet50, checkpoint, preprocessing, TTA, threshold `0.55`, Grad-CAM, dataset/split, atau hasil eksperimen.
 
 ---
 
-## 4. Inventaris `Backend/` — API Flask (Kategori A)
+## 4. Inventaris `backend/` — API Flask (Kategori A)
 
 ### 4.1 Entry point dan konfigurasi
 
 | File | Baris | Kategori | Fungsi |
 |---|---:|---|---|
-| `Backend/run.py` | 11 | A | `create_app()` + run server |
-| `Backend/src/__init__.py` | 33 | A | application factory, CORS, error handler, blueprint |
-| `Backend/src/core/config.py` | 60 | A | konfigurasi env; timeout LLM 30.0 s |
-| `Backend/src/core/supabase.py` | 64 | A | client anon/service-role singleton, status config |
-| `Backend/src/core/errors.py` | 108 | A | `APIError` + envelope error global |
-| `Backend/src/core/auth.py` | 257 | A | Bearer token, `require_admin`, `require_approved_doctor` |
-| `Backend/set_admin_role.py` | 87 | A | utilitas operasional admin |
-| `Backend/requirements.txt` | — | A | dependency Python, termasuk `google-genai>=3.0.0,<3.1.0` |
-| `Backend/.env` | — | A | secret lokal; **tidak dibaca/di-commit** |
-| `Backend/.env.example` | — | A | template backend (tanpa secret nyata) |
+| `backend/run.py` | 11 | A | `create_app()` + run server |
+| `backend/src/__init__.py` | 33 | A | application factory, CORS, error handler, blueprint |
+| `backend/src/core/config.py` | 60 | A | konfigurasi env; timeout LLM 30.0 s |
+| `backend/src/core/supabase.py` | 64 | A | client anon/service-role singleton, status config |
+| `backend/src/core/errors.py` | 108 | A | `APIError` + envelope error global |
+| `backend/src/core/auth.py` | 257 | A | Bearer token, `require_admin`, `require_approved_doctor` |
+| `backend/set_admin_role.py` | 87 | A | utilitas operasional admin |
+| `backend/requirements.txt` | — | A | dependency Python, termasuk `google-genai>=3.0.0,<3.1.0` |
+| `backend/.env` | — | A | secret lokal; **tidak dibaca/di-commit** |
+| `backend/.env.example` | — | A | template backend (tanpa secret nyata) |
 
 ### 4.2 Routes, controllers, services, repositories
 
 | File | Baris | Kategori | Fungsi |
 |---|---:|---|---|
-| `Backend/src/routes/__init__.py` | 10 | A | registrasi 3 blueprint di `/api` |
-| `Backend/src/routes/health.py` | 11 | A | `GET /api/health` |
-| `Backend/src/routes/analysis.py` | 64 | A | 4 endpoint analisis/history |
-| `Backend/src/routes/admin.py` | 33 | A | 5 endpoint admin |
-| `Backend/src/controllers/analysis_controller.py` | 96 | A | validasi request & panggil service |
-| `Backend/src/controllers/admin_controller.py` | 84 | A | endpoint admin; envelope error perlu diselaraskan (B) |
-| `Backend/src/services/analysis_service.py` | **1147 (1029 non-kosong)** | A/B | orkestrasi upload, gate, storage, DB, queue, pipeline, progress |
-| `Backend/src/services/admin_service.py` | 335 | A | listing/statistik/approve/reject |
-| `Backend/src/services/storage_service.py` | 158 | A | path ownership, upload, signed URL, delete |
-| `Backend/src/services/llm_image_validator.py` | 190 | A | Gemini gate fail-closed |
-| `Backend/src/repositories/analysis_repository.py` | 158 | A | CRUD `analyses`, validasi lifecycle |
-| `Backend/src/controllers/__init__.py` | kecil | A | marker package |
-| `Backend/src/services/__init__.py` | kecil | A | marker package |
-| `Backend/src/repositories/__init__.py` | kecil | A | marker package |
-| `Backend/src/routes/.gitkeep`, `controllers/.gitkeep`, `core/.gitkeep`, `repositories/.gitkeep`, `services/.gitkeep` | 0 | B | penanda folder; folder sudah berisi file |
+| `backend/src/routes/__init__.py` | 10 | A | registrasi 3 blueprint di `/api` |
+| `backend/src/routes/health.py` | 11 | A | `GET /api/health` |
+| `backend/src/routes/analysis.py` | 64 | A | 4 endpoint analisis/history |
+| `backend/src/routes/admin.py` | 33 | A | 5 endpoint admin |
+| `backend/src/controllers/analysis_controller.py` | 96 | A | validasi request & panggil service |
+| `backend/src/controllers/admin_controller.py` | 84 | A | endpoint admin; envelope error perlu diselaraskan (B) |
+| `backend/src/services/analysis_service.py` | **1147 (1029 non-kosong)** | A/B | orkestrasi upload, gate, storage, DB, queue, pipeline, progress |
+| `backend/src/services/admin_service.py` | 335 | A | listing/statistik/approve/reject |
+| `backend/src/services/storage_service.py` | 158 | A | path ownership, upload, signed URL, delete |
+| `backend/src/services/llm_image_validator.py` | 190 | A | Gemini gate fail-closed |
+| `backend/src/repositories/analysis_repository.py` | 158 | A | CRUD `analyses`, validasi lifecycle |
+| `backend/src/controllers/__init__.py` | kecil | A | marker package |
+| `backend/src/services/__init__.py` | kecil | A | marker package |
+| `backend/src/repositories/__init__.py` | kecil | A | marker package |
+| `backend/src/routes/.gitkeep`, `controllers/.gitkeep`, `core/.gitkeep`, `repositories/.gitkeep`, `services/.gitkeep` | 0 | B | penanda folder; folder sudah berisi file |
 
 ### 4.3 Endpoint contract (jangan diubah tanpa persetujuan)
 
@@ -159,31 +159,31 @@ Catatan: `dist/`, `tsconfig.tsbuildinfo`, `.pytest_cache/`, dan log runtime bers
 
 ---
 
-## 5. Inventaris `Frontend/` — SPA React (Kategori A)
+## 5. Inventaris `frontend/` — SPA React (Kategori A)
 
 ### 5.1 Entry, routing, context, services, lib, hooks
 
 | File | Baris | Kategori | Fungsi |
 |---|---:|---|---|
-| `Frontend/index.html` | — | A | entry Vite |
-| `Frontend/package.json` / lock | — | A | dependency frontend |
-| `Frontend/vite.config.ts`, `tsconfig.json`, `tailwind.config.js`, `postcss.config.js` | — | A | build/config |
-| `Frontend/.env` | — | A | secret lokal; tidak dibaca/di-commit |
-| `Frontend/.env.example` | — | A | template `VITE_*` |
-| `Frontend/src/main.tsx` | 9 | A | render root |
-| `Frontend/src/App.tsx` | 58 | A | provider, theme, shell |
-| `Frontend/src/routes/AppRoutes.tsx` | 107 | A | route + guard |
-| `Frontend/src/context/AuthContext.tsx` | 254 | A | sesi Supabase, role/status |
-| `Frontend/src/utils/analysis.ts` | 246 | A | client API + timeout + polling |
-| `Frontend/src/utils/auth.ts` | 329 | A | login/register/logout/reset |
-| `Frontend/src/utils/profile.ts` | 356 | A | profil/avatar |
-| `Frontend/src/lib/supabase.ts` | 25 | A | client anon |
-| `Frontend/src/lib/format.ts` | 69 | A | format tanggal/angka/label |
-| `Frontend/src/lib/openingTimeline.ts` | 158 | A | timeline animasi |
-| `Frontend/src/hooks/useTheme.ts` | 45 | A | tema |
-| `Frontend/src/hooks/useOpeningAnimation.ts` | 79 | A | status animasi |
-| `Frontend/src/index.css`, `styles/opening.css` | — | A | styling global |
-| `Frontend/src/vite-env.d.ts` | 8 | A | tipe env Vite |
+| `frontend/index.html` | — | A | entry Vite |
+| `frontend/package.json` / lock | — | A | dependency frontend |
+| `frontend/vite.config.ts`, `tsconfig.json`, `tailwind.config.js`, `postcss.config.js` | — | A | build/config |
+| `frontend/.env` | — | A | secret lokal; tidak dibaca/di-commit |
+| `frontend/.env.example` | — | A | template `VITE_*` |
+| `frontend/src/main.tsx` | 9 | A | render root |
+| `frontend/src/App.tsx` | 58 | A | provider, theme, shell |
+| `frontend/src/routes/AppRoutes.tsx` | 107 | A | route + guard |
+| `frontend/src/context/AuthContext.tsx` | 254 | A | sesi Supabase, role/status |
+| `frontend/src/utils/analysis.ts` | 246 | A | client API + timeout + polling |
+| `frontend/src/utils/auth.ts` | 329 | A | login/register/logout/reset |
+| `frontend/src/utils/profile.ts` | 356 | A | profil/avatar |
+| `frontend/src/lib/supabase.ts` | 25 | A | client anon |
+| `frontend/src/lib/format.ts` | 69 | A | format tanggal/angka/label |
+| `frontend/src/lib/openingTimeline.ts` | 158 | A | timeline animasi |
+| `frontend/src/hooks/useTheme.ts` | 45 | A | tema |
+| `frontend/src/hooks/useOpeningAnimation.ts` | 79 | A | status animasi |
+| `frontend/src/index.css`, `styles/opening.css` | — | A | styling global |
+| `frontend/src/vite-env.d.ts` | 8 | A | tipe env Vite |
 
 ### 5.2 Komponen UI, auth guard, layout, brand
 
@@ -229,7 +229,7 @@ Catatan: `dist/`, `tsconfig.tsbuildinfo`, `.pytest_cache/`, dan log runtime bers
 
 - Test vitest: `App.test.tsx`, `statusText.contrast.test.tsx`, `components/auth/OpeningAnimation.test.ts`, `components/ui/Badge.test.tsx`, `components/ui/Modal.test.tsx`, `context/AuthContext.test.tsx`, `hooks/useOpeningAnimation.test.ts`, `lib/openingTimeline.test.ts`, `pages/admin/AdminDashboard.test.tsx`, `pages/analysis/AnalysisResult.test.tsx`, `pages/analysis/NewAnalysis.test.tsx`, `pages/auth/Login.test.tsx`, `pages/auth/Register.test.tsx`, `pages/dashboard/Dashboard.test.tsx`, `pages/history/History.test.tsx`, `pages/profile/DoctorProfile.test.tsx`, `services/analysis.test.ts`, `services/auth.test.ts`, `services/profile.test.ts` — kategori **A**.
 - Aset: `assets/icon-doctor.png`, `pixel-t-logo.jpg`, `pixel-t-logo-light.png`, `pixel-t-logo-transparent.png` — kategori **A**.
-- `Frontend/dist/`, `Frontend/tsconfig.tsbuildinfo` — kategori **D** (regenerable, gitignored).
+- `frontend/dist/`, `frontend/tsconfig.tsbuildinfo` — kategori **D** (regenerable, gitignored).
 
 ---
 
@@ -258,25 +258,25 @@ Catatan: `dist/`, `tsconfig.tsbuildinfo`, `.pytest_cache/`, dan log runtime bers
 | File | Baris | Kategori | Fungsi |
 |---|---:|---|---|
 | `tests/conftest.py` | 21 | A | fixture app/client |
-| `tests/Backend/test_analysis.py` | 849 | A | API analisis |
-| `tests/Backend/test_auth.py` | 94 | A | auth/guard |
-| `tests/Backend/test_admin_routes.py` | 123 | A | route admin |
-| `tests/Backend/test_admin_service.py` | 395 | A | service admin |
-| `tests/Backend/test_domain_validation_api.py` | 212 | A | regresi domain gate |
-| `tests/Backend/test_health.py` | 54 | A | health |
-| `tests/Backend/test_history.py` | 300 | A | history |
-| `tests/Backend/test_llm_image_validator.py` | 759 | A | LLM gate |
-| `tests/Backend/test_repository.py` | 168 | A | repository |
-| `tests/Backend/test_storage_service.py` | 106 | A | storage |
-| `tests/Backend/test_supabase_config.py` | 82 | A | konfigurasi Supabase |
+| `tests/backend/test_analysis.py` | 849 | A | API analisis |
+| `tests/backend/test_auth.py` | 94 | A | auth/guard |
+| `tests/backend/test_admin_routes.py` | 123 | A | route admin |
+| `tests/backend/test_admin_service.py` | 395 | A | service admin |
+| `tests/backend/test_domain_validation_api.py` | 212 | A | regresi domain gate |
+| `tests/backend/test_health.py` | 54 | A | health |
+| `tests/backend/test_history.py` | 300 | A | history |
+| `tests/backend/test_llm_image_validator.py` | 759 | A | LLM gate |
+| `tests/backend/test_repository.py` | 168 | A | repository |
+| `tests/backend/test_storage_service.py` | 106 | A | storage |
+| `tests/backend/test_supabase_config.py` | 82 | A | konfigurasi Supabase |
 | `tests/ai/test_domain_validator.py` | 228 | A | heuristik domain |
 | `tests/ai/test_gradcam.py` | 64 | A | Grad-CAM |
 | `tests/ai/test_model_integration.py` | 208 | A | integrasi model |
 | `tests/ai/test_post_segmentation_validation.py` | 65 | A | pasca-segmentasi |
-| `tests/Frontend/test_frontend_env_safety.py` | 62 | A | keamanan env FE |
+| `tests/frontend/test_frontend_env_safety.py` | 62 | A | keamanan env FE |
 | `tests/ai/audit_domain_validator_deep.py` | 397 | F/B | script audit, bukan unit test; di-ignore baseline |
 | `tests/ai/measure_real_samples_stage2.py` | 46 | F/B | pengukuran sampel; di-ignore baseline |
-| `tests/ai/.gitkeep`, `Backend/.gitkeep`, `Frontend/.gitkeep` | 0 | B | penanda folder |
+| `tests/ai/.gitkeep`, `backend/.gitkeep`, `frontend/.gitkeep` | 0 | B | penanda folder |
 
 ---
 
@@ -317,7 +317,7 @@ Diagram: `docs/diagrams/*.puml` (14 file) — **F**.
 | `README.md` | A | panduan proyek |
 | `.gitignore` | A | ignore env, dependency, model, dataset, log |
 | `.env.example` | A | template root |
-| `package.json`, `package-lock.json` | F | tooling dokumen (`docx`, `canvas`, `@supabase/*`) |
+| `package.json`, `package-lock.json` | F | tooling dev (`docx`, `@plantuml/core`) |
 | `generate_bab4.js` | F | generator BAB 4; bergantung `__dirname/references/bab 4` |
 | `render_erd.mjs` | F | render ERD |
 | `rasterize_erd.py` | F | rasterisasi ERD |
@@ -326,7 +326,7 @@ Diagram: `docs/diagrams/*.puml` (14 file) — **F**.
 | `test_field.puml`, `test_field.svg` | F | artefak uji diagram |
 | `LUCIT-master/` | F | referensi read-only |
 | `calibration_data/`, `references/` | F | data penelitian (gitignored) |
-| `Frontend/dist/`, `Frontend/tsconfig.tsbuildinfo`, `.pytest_cache/`, `*.log` | D | regenerable, gitignored |
+| `frontend/dist/`, `frontend/tsconfig.tsbuildinfo`, `.pytest_cache/`, `*.log` | D | regenerable, gitignored |
 
 ---
 
@@ -334,9 +334,9 @@ Diagram: `docs/diagrams/*.puml` (14 file) — **F**.
 
 | Area | Entry point | Bukti |
 |---|---|---|
-| Backend | `Backend/run.py` → `app.create_app()` | `Backend/run.py`, `Backend/src/__init__.py:8-33` |
-| Frontend | `Frontend/index.html` → `src/main.tsx` → `App.tsx` → `AppRoutes.tsx` | `Frontend/src/main.tsx`, `App.tsx`, `routes/AppRoutes.tsx` |
-| AI | `Backend/ai/inference/pipeline.py:run_pipeline` dipanggil `AnalysisService` | `Backend/src/services/analysis_service.py:23,908,1120,1135` |
+| Backend | `backend/run.py` → `app.create_app()` | `backend/run.py`, `backend/src/__init__.py:8-33` |
+| Frontend | `frontend/index.html` → `src/main.tsx` → `App.tsx` → `AppRoutes.tsx` | `frontend/src/main.tsx`, `App.tsx`, `routes/AppRoutes.tsx` |
+| AI | `backend/ai/inference/pipeline.py:run_pipeline` dipanggil `AnalysisService` | `backend/src/services/analysis_service.py:23,908,1120,1135` |
 | Database | `database/migrations/001–008` | Supabase SQL |
 | Test | `tests/conftest.py` + `vitest` config di `vite.config.ts` | suite 190 pytest + 298 vitest |
 
@@ -357,7 +357,7 @@ Diagram: `docs/diagrams/*.puml` (14 file) — **F**.
 
 ## 12. Kesimpulan Inventaris
 
-1. **Yang wajib dipertahankan (A):** `ai/`, `Backend/src/{core,routes,controllers,services,repositories}`, `Frontend/src`, `database/migrations`, `tests/**`, seluruh entry point/konfigurasi build.
+1. **Yang wajib dipertahankan (A):** `ai/`, `backend/src/{core,routes,controllers,services,repositories}`, `frontend/src`, `database/migrations`, `tests/**`, seluruh entry point/konfigurasi build.
 2. **Yang dapat disederhanakan (B):** `analysis_service.py`, `core/auth.py`, beberapa halaman frontend besar, `admin_controller.py`, sisa `.gitkeep` di folder berisi.
 3. **Yang dapat digabung (C):** dokumen `.md`/`.txt` (**hanya setelah konfirmasi skripsi**), duplikasi helper kecil, kelompok laporan audit lama.
 4. **Yang tidak diperlukan (D):** artefak build/cache/log (gitignored, regenerable).

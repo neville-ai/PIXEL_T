@@ -6,14 +6,16 @@ Single-worker constraint:
     leading to lost or duplicated work. Therefore exactly one worker is used.
 
 To start the application:
-    gunicorn -c Backend/gunicorn.conf.py src.main:app
+    Run from the repository root:
+    gunicorn --chdir backend -c backend/gunicorn.conf.py src.main:app
 
 Or with environment variables:
+    Run from the repository root:
     APP_ENV=production \
     SECRET_KEY=<secure-key-32+chars> \
     SUPABASE_URL=https://... \
     SUPABASE_ANON_KEY=<key> \
-    gunicorn -c Backend/gunicorn.conf.py src.main:app
+    gunicorn --chdir backend -c backend/gunicorn.conf.py src.main:app
 """
 
 # ---------------------------------------------------------------------------

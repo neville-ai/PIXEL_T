@@ -22,7 +22,7 @@ from PIL import Image
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(PROJECT_ROOT / "Backend"))
+sys.path.insert(0, str(PROJECT_ROOT / "backend"))
 
 from ai.config.model_config import MODEL_CONFIG
 from ai.inference.gradcam import generate_gradcam
@@ -116,4 +116,3 @@ with open(csv_out, "w", newline="", encoding="utf-8") as f:
     writer.writeheader()
     writer.writerows(results)
 print(f"\nâ†’ Hasil disimpan ke: {csv_out}")
-

@@ -144,7 +144,7 @@ class TestNoSecretLeakage:
         """The .env.example file must not contain a real secret value."""
         import pathlib
         example = (
-            pathlib.Path(__file__).resolve().parents[2] / 'Backend' / '.env.example'
+            pathlib.Path(__file__).resolve().parents[2] / 'backend' / '.env.example'
         )
         content = example.read_text(encoding='utf-8')
         # Should contain a placeholder, not the old dev secret

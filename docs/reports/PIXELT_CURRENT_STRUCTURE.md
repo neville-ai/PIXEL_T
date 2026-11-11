@@ -14,7 +14,7 @@ Struktur PIXEL-T saat ini sudah mengadopsi pola *layered* (routes → controller
 
 1. Backend sudah punya `app/{core,controllers,routes,repositories,services}` — pola ini **disarankan** dan dipertahankan.
 2. Backend belum mempunyai folder `models`, `schemas`, `utils` formal (level `ai/` dipakai untuk model/domain logic) — keputusan desain, bukan kekacauan.
-3. `Backend/src/services/analysis_service.py` masih **god service** (1147 baris total / 1029 baris non-kosong), sehingga perbaikan konsistensi di Tahap 0–2 tidak mengubah struktur tetap.
+3. `backend/src/services/analysis_service.py` masih **god service** (1147 baris total / 1029 baris non-kosong), sehingga perbaikan konsistensi di Tahap 0–2 tidak mengubah struktur tetap.
 4. Frontend sudah terorganisir per-layer (`pages`, `components`, `services`, `context`, `hooks`, `lib`, `routes`, `styles`) dengan tes Vitest yang *colocated*.
 5. Root project masih berisi file tooling + laporan audit yang akan menjadi target konsolidasi.
 
@@ -26,13 +26,13 @@ Struktur PIXEL-T saat ini sudah mengadopsi pola *layered* (routes → controller
 WEB_PIXELT/
 ├── .freebuff/                  (runtime/cache)
 ├── .git/, .pytest_cache/, .venv/, .vscode/
-├── ai/                         # AI module (config + inference + models) — DI LUAR Backend/
-├── Backend/                    # Flask API (app factory, layers, run.py, set_admin_role.py)
+├── ai/                         # AI module (config + inference + models) — DI LUAR backend/
+├── backend/                    # Flask API (app factory, layers, run.py, set_admin_role.py)
 ├── calibration_data/           # data hasil kalibrasi
 ├── database/                   # migrasi SQL + README
 ├── diagram-skripsi/            # plantuml + screenshot diagram
 ├── docs/                       # spesifikasi & laporan audit teknis
-├── Frontend/                   # React/Vite SPA
+├── frontend/                   # React/Vite SPA
 ├── LUCIT-master/               # REFERENSI LUCIT (tidak disentuh)
 ├── node_modules/               # (frontend + root tooling)
 ├── references/                 # notebook penelitian + aset bab 4
@@ -45,7 +45,7 @@ WEB_PIXELT/
 
 Komentar per bagian:
 - **Backend & frontend** adalah sumber aplikasi nyata.
-- **`ai/`** adalah modul domain AI yang diimpor absolut (`from ai.inference...`) ke `Backend/src/services/analysis_service.py`.
+- **`ai/`** adalah modul domain AI yang diimpor absolut (`from ai.inference...`) ke `backend/src/services/analysis_service.py`.
 - **Root-level file .md/.txt** adalah laporan audit/status (sengaja dibuat oleh tim audit, konsisten keberadaan di root).
 - **Tooling root** (`generate_bab4.js`, `rasterize_erd.py`, `render_erd.mjs`, `test_render.mjs`, `test_field.puml/.svg`) sempat ditarget arsip (`FILE_CLEANUP_AUDIT.md` — status *ditunda*).
 
@@ -54,7 +54,7 @@ Komentar per bagian:
 ## 3. Struktur Backend (saat ini)
 
 ```
-Backend/
+backend/
 ├── .env, .env.example, requirements.txt, run.py, set_admin_role.py
 └── app/
     ├── __init__.py               # create_app factory
@@ -66,15 +66,15 @@ Backend/
 ```
 
 - **Layer**: `routes (blueprint) → controller → service → repository` dengan `core` cross-cutting (auth/errors/config/supabase).
-- **Catatan**: tidak ada folder `models`, `schemas`, `utils` formal di `Backend/src/`; logika model (U-Net/ResNet50/Gemini/domain validator) hidup di `ai/`.
-- **Entrypoint**: `Backend/run.py` (application factory); `Backend/set_admin_role.py` (utility skrip admin via Supabase service role).
+- **Catatan**: tidak ada folder `models`, `schemas`, `utils` formal di `backend/src/`; logika model (U-Net/ResNet50/Gemini/domain validator) hidup di `ai/`.
+- **Entrypoint**: `backend/run.py` (application factory); `backend/set_admin_role.py` (utility skrip admin via Supabase service role).
 
 ---
 
 ## 4. Struktur Frontend (saat ini)
 
 ```
-Frontend/
+frontend/
 ├── *.config, package.json, vite.config.ts, tsconfig*.json, index.html
 └── src/
     ├── main.tsx, App.tsx, AppRoutes.tsx, index.css
@@ -98,11 +98,11 @@ Frontend/
 
 ## 5. Struktur lain penting
 
-- **tests/**: `tests/Backend/` (pytest API), `tests/ai/` (domain/inference tests), `tests/Frontend/` (env-safety pytest — satu-satunya pytest di frontend).
+- **tests/**: `tests/backend/` (pytest API), `tests/ai/` (domain/inference tests), `tests/frontend/` (env-safety pytest — satu-satunya pytest di frontend).
 - **docs/**: APIContract, DataModel, Functional/PRD, audit teknis, StyleGuide.
 - **database/**: migrasi SQL + README.
 - **scripts/**: eksperimen AI (domain gate, LLM gate, eval, calib) + `output/` CSV.
-- **ai/**: `Backend/ai/config/`, `Backend/ai/inference/` (preprocessing, segmentation, gradcam, postprocessing, pipeline, domain_validator, model_service), `Backend/ai/models/` (checkpoint).
+- **ai/**: `backend/ai/config/`, `backend/ai/inference/` (preprocessing, segmentation, gradcam, postprocessing, pipeline, domain_validator, model_service), `backend/ai/models/` (checkpoint).
 
 ---
 
@@ -110,16 +110,16 @@ Frontend/
 
 | Area | File | Baris |
 |---|---|---|
-| Backend | `Backend/src/services/analysis_service.py` | **1147** (1029 non-kosong) |
-| Backend | `Backend/src/services/admin_service.py` | 378 |
-| Backend | `Backend/src/core/auth.py` | 252 |
-| Backend | `Backend/src/services/llm_image_validator.py` | 232 |
-| Frontend | `Frontend/src/pages/profile/DoctorProfile.tsx` | 1051 |
-| Frontend | `Frontend/src/pages/analysis/NewAnalysis.tsx` | 666 |
-| Frontend | `Frontend/src/pages/history/History.tsx` | 606 |
-| Frontend | `Frontend/src/components/layout/AppShell.tsx` | 425 |
-| Frontend | `Frontend/src/App.test.tsx` | 741 |
-| Backend | total Python di `Backend/` | ~3.190 |
+| Backend | `backend/src/services/analysis_service.py` | **1147** (1029 non-kosong) |
+| Backend | `backend/src/services/admin_service.py` | 378 |
+| Backend | `backend/src/core/auth.py` | 252 |
+| Backend | `backend/src/services/llm_image_validator.py` | 232 |
+| Frontend | `frontend/src/pages/profile/DoctorProfile.tsx` | 1051 |
+| Frontend | `frontend/src/pages/analysis/NewAnalysis.tsx` | 666 |
+| Frontend | `frontend/src/pages/history/History.tsx` | 606 |
+| Frontend | `frontend/src/components/layout/AppShell.tsx` | 425 |
+| Frontend | `frontend/src/App.test.tsx` | 741 |
+| Backend | total Python di `backend/` | ~3.190 |
 
 ---
 
@@ -128,11 +128,11 @@ Frontend/
 1. **God service backend** — `analysis_service.py` menguasai validasi, domain gate, LLM gate, storage, DB, queue, worker, pipeline, progress (temuan R1/S1 audit).
 2. **Duplikasi auth backend berkurang** — setelah Tahap 1 (helper `_extract_bearer_token`/`_resolve_authenticated_user`), `core/auth.py` 252→232 baris dengan sedikit penyederhanaan; tiga decorator kini berbagi helper.
 3. **Banyak file frontend besar** — beberapa halaman >600 baris (NewAnalysis 666, History 606, AppShell 425, DoctorProfile 1051); ini alasan eksplorasi split/ekstraksi per komponen (2B–2D, ditunda).
-4. **Sisa placeholder `.gitkeep`** di folder layer Backend/Frontend/tests/database.
+4. **Sisa placeholder `.gitkeep`** di folder layer backend/frontend/tests/database.
 5. **Duplikasi dokumen** — pasangan `*.md`/`*.txt` (APIContract, StyleGuide, DataModelSpecification, laporan forensic).
 6. **Tooling di root** — skrip + artefak diagram + `generate_bab4.js` tertinggal rename path (ditunda archive).
 7. **Tes cross-cutting di root `src`** — `statusText.contrast.test.tsx` bukan colocated dengan subject-nya.
-8. **Backend/Tes** — pytest berakar `tests/` sedangkan Vitest colocated; tidak konsisten satu model test per stack, tetapi sudah berfungsi.
+8. **backend/Tes** — pytest berakar `tests/` sedangkan Vitest colocated; tidak konsisten satu model test per stack, tetapi sudah berfungsi.
 
 ---
 

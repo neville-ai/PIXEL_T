@@ -13,9 +13,9 @@ Tahap 9 Final Audit mengidentifikasi tiga temuan keamanan yang harus ditindaklan
 
 | Tingkat | Temuan | Lokasi |
 |---------|--------|--------|
-| **HIGH** | Default SECRET_KEY hard-coded (`pixel-t-dev-secret-change-in-production`) | `Backend/src/config/settings.py:10` |
-| **MEDIUM** | `.env.example` mengandung placeholder secret yang bisa disalahtafsirkan sebagai nilai aktual | `Backend/.env.example:32` |
-| **LOW** | Flask debug mode memiliki default `True` pada DevelopmentConfig tanpa validasi production eksplisit | `Backend/src/config/settings.py` |
+| **HIGH** | Default SECRET_KEY hard-coded (`pixel-t-dev-secret-change-in-production`) | `backend/src/config/settings.py:10` |
+| **MEDIUM** | `.env.example` mengandung placeholder secret yang bisa disalahtafsirkan sebagai nilai aktual | `backend/.env.example:32` |
+| **LOW** | Flask debug mode memiliki default `True` pada DevelopmentConfig tanpa validasi production eksplisit | `backend/src/config/settings.py` |
 
 Audit juga menegaskan bahwa queue in-memory bersifat process-local dan single-worker constraint perlu dipertahankan sampai migrasi Redis/RQ dilakukan di tahap terpisah.
 
@@ -25,7 +25,7 @@ Audit juga menegaskan bahwa queue in-memory bersifat process-local dan single-wo
 
 ### 2.1 SECRET_KEY Hard-Coded
 
-File `Backend/src/config/settings.py` sebelumnya menggunakan:
+File `backend/src/config/settings.py` sebelumnya menggunakan:
 
 ```python
 SECRET_KEY = os.getenv('SECRET_KEY', 'pixel-t-dev-secret-change-in-production')
@@ -50,10 +50,10 @@ Tidak ada mekanisme yang mencegah aplikasi starting dengan debug mode aktif atau
 ### 2.4 Konfirmasi Positif
 
 - `.gitignore` sudah mencakup `.env` dan `.env.*` (line 11–13, 57).
-- File `.env` lokal di `Backend/.env` tidak ter-track oleh Git (dikonfirmasi dengan `git ls-files` dan `git check-ignore`).
+- File `.env` lokal di `backend/.env` tidak ter-track oleh Git (dikonfirmasi dengan `git ls-files` dan `git check-ignore`).
 - Tidak ada credential lain yang ter-hardcode di sumber Python.
 - Checkpoint model `PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` tetap utuh: **SHA-256 `46521ae90d12f57f77a7b9921881910b41071dbbb1eff4d2172a2c437564c581`** ✅
-- `Backend/ai/` tidak disentuh sama sekali (29 file, semua unchanged).
+- `backend/ai/` tidak disentuh sama sekali (29 file, semua unchanged).
 
 ---
 
@@ -61,8 +61,8 @@ Tidak ada mekanisme yang mencegah aplikasi starting dengan debug mode aktif atau
 
 | File | Aksi | Deskripsi |
 |------|------|-----------|
-| `Backend/src/config/settings.py` | **Dimodifikasi** | Menambahkan `_MIN_SECRET_KEY_LENGTH`, `_raw_secret`, method `validate_production()`, dan memisahkan logic SECRET_KEY per-env |
-| `Backend/.env.example` | **Diperbarui** | Mengganti placeholder secret dengan instruksi generasi + placeholder eksplisit |
+| `backend/src/config/settings.py` | **Dimodifikasi** | Menambahkan `_MIN_SECRET_KEY_LENGTH`, `_raw_secret`, method `validate_production()`, dan memisahkan logic SECRET_KEY per-env |
+| `backend/.env.example` | **Diperbarui** | Mengganti placeholder secret dengan instruksi generasi + placeholder eksplisit |
 | `tests/backend/test_security_config.py` | **Baru** | 12 test unit untuk SECRET_KEY validation, debug mode, dan anti-leakage |
 
 **Catatan:** `.env` lokal pengguna tidak diubah, tidak dihapus, dan tidak masuk Git.
@@ -202,12 +202,12 @@ pytest tests/ -q
 
 | Item | Nilai | Status |
 |------|-------|--------|
-| File | `Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` | — |
+| File | `backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` | — |
 | SHA-256 | `46521ae90d12f57f77a7b9921881910b41071dbbb1eff4d2172a2c437564c581` | ✅ **Identik** |
 | Ukuran | 135.644.553 bytes | ✅ |
-| Jumlah file di `Backend/ai/` | 29 | ✅ Tidak berubah |
+| Jumlah file di `backend/ai/` | 29 | ✅ Tidak berubah |
 
-Verifikasi dilakukan dengan Python `hashlib.sha256` pada file `.pth` asli. Tidak ada file di bawah `Backend/ai/` yang dimodifikasi selama Tahap 10 Stage A.
+Verifikasi dilakukan dengan Python `hashlib.sha256` pada file `.pth` asli. Tidak ada file di bawah `backend/ai/` yang dimodifikasi selama Tahap 10 Stage A.
 
 ---
 
@@ -221,7 +221,7 @@ Risiko yang **tidak** diselesaikan di Stage A (ditinggalkan sengaja untuk stage 
 | Graceful shutdown | MEDIUM | Belum diimplementasi. Worker yang sedang memproses job akan terhenti paksa jika proses dihentikan. |
 | Health / readiness probe lengkap | LOW | Endpoint `/api/health` sudah ada (return `{"status":"ok"}`), tetapi tidak memeriksa dependensi eksternal (Supabase, GPU, dll.). |
 | WSGI server (Gunicorn/uWSGI) | LOW | Aplikasi masih berjalan di Flask development server. Tidak direkomendasikan untuk production. |
-| Pemanggilan `validate_production()` di entrypoint | MEDIUM | Method sudah tersedia, tetapi `Backend/src/main.py` belum memanggilnya secara otomatis. Caller perlu menambahkan `Config.validate_production()` sebelum `app.run()`. |
+| Pemanggilan `validate_production()` di entrypoint | MEDIUM | Method sudah tersedia, tetapi `backend/src/main.py` belum memanggilnya secara otomatis. Caller perlu menambahkan `Config.validate_production()` sebelum `app.run()`. |
 | Rotasi SECRET_KEY | LOW | Tidak ada mekanisme rotasi. Mengubah SECRET_KEY di produksi akan invalidate semua session yang ada. |
 
 ---
@@ -235,8 +235,8 @@ Untuk部署 aplikasi ke production, lakukan langkah berikut:
 python -c "import secrets; print(secrets.token_hex(32))"
 
 # 2. Salin .env.example dan isi nilai nyata
-cp Backend/.env.example Backend/.env
-# Edit Backend/.env:
+cp backend/.env.example backend/.env
+# Edit backend/.env:
 #   APP_ENV=production
 #   SECRET_KEY=<nilai-yang-di-generate>
 #   SUPABASE_URL=https://your-project.supabase.co
@@ -245,7 +245,7 @@ cp Backend/.env.example Backend/.env
 #   MODEL_CHECKPOINT_PATH=ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth
 
 # 3. Jalankan dengan config production
-APP_ENV=production PYTHONPATH=Backend python Backend/src/main.py
+APP_ENV=production PYTHONPATH=Backend python backend/src/main.py
 
 # 4. (Recommended) Gunakan WSGI server seperti Gunicorn
 #    pip install gunicorn
@@ -266,7 +266,7 @@ Tahap 10 Stage A selesai dengan hasil:
 - ✅ **LOW issue** (debug mode default) — dipertahankan untuk development, dikunci di production.
 - ✅ **12 test baru** ditambah, 0 regresi.
 - ✅ **Checkpoint model** tetap utuh (SHA-256 identik).
-- ✅ **Backend/ai/** tidak tersentuh.
+- ✅ **backend/ai/** tidak tersentuh.
 - ✅ **Tidak ada commit/push** yang dilakukan.
 
 **STOP di Stage A.** Tahap 10 Stage B (graceful shutdown, health check improvement, Gunicorn WSGI) menjadi pekerjaan terpisah menunggu persetujuan.

@@ -27,14 +27,14 @@ Namun, dalam **kualitas implementasi**, PIXEL-T saat ini sudah lebih matang. Pol
 
 | Area | File | Bukti | Catatan |
 |---|---|---|---|
-| Entry | `Backend/src/main.py` | `app = Flask(__name__)`, port 8000, preload model | App global; tidak disarankan ditiru ke PIXEL-T |
-| Config backend | `Backend/src/config/settings.py` | env, Vertex, Gemini, Flask session, CORS, SMTP, OTP | Terpusi; namun `requirements.txt` UTF-16LE |
-| Supabase | `Backend/src/config/supabase.py` | `create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)` | Service role untuk database/auth |
-| Routes | `Backend/src/routes/user_routes.py`, `chatbot_routes.py`, `prediction_routes.py` | endpoint auth/predict/chat | Route mengandung try/except; error handler global tidak ada |
-| Controllers | `Backend/src/controllers/*.py` | `prediction_controller.py` ±277 baris | Controller sangat gemuk: preprocessing/inferensi/Grad-CAM/AI desc |
-| Services | `Backend/src/services/*.py` | validasi, chatbot, email, Grad-CAM, segmentasi, Vertex | Ada fallback yang berbeda |
-| Repositories | `Backend/src/repositories/*.py` | user & analysis | Gambar mungkin disimpan base64 di DB (kurang scalable) |
-| Models | `Backend/src/models/*.py` | model loader Keras, user schema | TensorFlow |
+| Entry | `backend/src/main.py` | `app = Flask(__name__)`, port 8000, preload model | App global; tidak disarankan ditiru ke PIXEL-T |
+| Config backend | `backend/src/config/settings.py` | env, Vertex, Gemini, Flask session, CORS, SMTP, OTP | Terpusi; namun `requirements.txt` UTF-16LE |
+| Supabase | `backend/src/config/supabase.py` | `create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)` | Service role untuk database/auth |
+| Routes | `backend/src/routes/user_routes.py`, `chatbot_routes.py`, `prediction_routes.py` | endpoint auth/predict/chat | Route mengandung try/except; error handler global tidak ada |
+| Controllers | `backend/src/controllers/*.py` | `prediction_controller.py` ±277 baris | Controller sangat gemuk: preprocessing/inferensi/Grad-CAM/AI desc |
+| Services | `backend/src/services/*.py` | validasi, chatbot, email, Grad-CAM, segmentasi, Vertex | Ada fallback yang berbeda |
+| Repositories | `backend/src/repositories/*.py` | user & analysis | Gambar mungkin disimpan base64 di DB (kurang scalable) |
+| Models | `backend/src/models/*.py` | model loader Keras, user schema | TensorFlow |
 
 ### 1.1 Analisis Layering
 
@@ -66,11 +66,11 @@ Namun, dalam **kualitas implementasi**, PIXEL-T saat ini sudah lebih matang. Pol
 
 | Area | File | Bukti | Catatan |
 |---|---|---|---|
-| Entry | `Frontend/src/main.tsx`, `App.tsx` | `BrowserRouter`, splash, `SessionManager` | Routing inline di App |
+| Entry | `frontend/src/main.tsx`, `App.tsx` | `BrowserRouter`, splash, `SessionManager` | Routing inline di App |
 | Routing | `App.tsx:146-202` | `/`, `/analysis`, `/history` | Guard manual, belum admin/profile |
-| Komponen | `Frontend/src/components/<Fitur>/index.tsx` | Header, Hero, Features, Footer, LoginModal, Splash | Barrel unik |
-| Halaman | `Frontend/src/pages/<Fitur>/index.tsx` | analysis, history, chatbot | Mencampur fetch + UI + logic |
-| Utils | `Frontend/src/utils/api.ts:1-21`, `session.ts`, `supabase.ts`, `image.ts` | normalisasi API/base URL | Seperti target adopt |
+| Komponen | `frontend/src/components/<Fitur>/index.tsx` | Header, Hero, Features, Footer, LoginModal, Splash | Barrel unik |
+| Halaman | `frontend/src/pages/<Fitur>/index.tsx` | analysis, history, chatbot | Mencampur fetch + UI + logic |
+| Utils | `frontend/src/utils/api.ts:1-21`, `session.ts`, `supabase.ts`, `image.ts` | normalisasi API/base URL | Seperti target adopt |
 | Auth state | `utils/session.ts` + localStorage | manual timeout, event custom | Tidak disarankan dipakai PIXEL-T |
 | Build | Vite 7, TS 5.9, React 19 | lebih baru dibanding PIXEL-T | — |
 

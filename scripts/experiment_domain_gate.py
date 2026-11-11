@@ -36,7 +36,7 @@ warnings.filterwarnings("ignore")
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(PROJECT_ROOT / "Backend"))
+sys.path.insert(0, str(PROJECT_ROOT / "backend"))
 
 from ai.config.model_config import MODEL_CONFIG
 from ai.inference.domain_validator import ColonoscopyDomainValidator, DomainDecision
@@ -669,4 +669,3 @@ if __name__ == "__main__":
     print("\n" + "="*70)
     print("SEMUA EKSPERIMEN FASE B SELESAI DENGAN SUKSES!")
     print("="*70)
-

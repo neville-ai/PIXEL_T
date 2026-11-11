@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary
 
-Refactoring backend PIXEL-T (Tahap 1–8) telah menyelesaikan pemisahan 5 service utama, implementasi safe-deletion (Isu B), dan penguatan domain validation tiga jalur (Isu C). Seluruh perubahan dibatasi pada `Backend/src/services/` tanpa memodifikasi arsitektur model, checkpoint, atau kontrak API.
+Refactoring backend PIXEL-T (Tahap 1–8) telah menyelesaikan pemisahan 5 service utama, implementasi safe-deletion (Isu B), dan penguatan domain validation tiga jalur (Isu C). Seluruh perubahan dibatasi pada `backend/src/services/` tanpa memodifikasi arsitektur model, checkpoint, atau kontrak API.
 
 **Hasil uji keamanan:**
 - Test suite: **269 passed, 1 skipped, 0 failed** ✅
@@ -44,7 +44,7 @@ Refactoring backend PIXEL-T (Tahap 1–8) telah menyelesaikan pemisahan 5 servic
 | `LLM_VALIDATION_ENABLED` | Default `true`; TestingConfig override ke `false` via env | INFO |
 | `MODEL_INFERENCE_ENABLED` | Default `false`; aktif di `.env` aktual | INFO |
 | `MODEL_DEVICE` | Default `auto`; otomatis pilih CUDA jika tersedia, else CPU | INFO |
-| `MODEL_CHECKPOINT_PATH` | Default kosong → fallback ke `Backend/ai/models/...` | INFO |
+| `MODEL_CHECKPOINT_PATH` | Default kosong → fallback ke `backend/ai/models/...` | INFO |
 | `GEMINI_API_KEY` | Diperlukan untuk LLM gate; kosong → fail-closed (LlmDecision.ERROR) | INFO |
 | `requirements.txt` | Flask 3.x, supabase 2.x, torch 2.x, smp 0.5.x, google-genai 3.x | INFO |
 | Dependency dev vs prod | `pytest`, `pytest-mock` termasuk requirements.txt (bukan dev-only) | LOW |
@@ -53,8 +53,8 @@ Refactoring backend PIXEL-T (Tahap 1–8) telah menyelesaikan pemisahan 5 servic
 
 **Verifikasi .gitignore:**
 ```
-Backend/.env
-Frontend/.env
+backend/.env
+frontend/.env
 .env
 ```
 File `.env` harus diabaikan git — perlu diverifikasi.
@@ -188,7 +188,7 @@ except Exception as error:
 
 | Item | Temuan | Severity |
 |------|--------|----------|
-| Checkpoint location | `Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` | INFO |
+| Checkpoint location | `backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` | INFO |
 | SHA-256 verification | Hardcoded di `model_config.py`; dicek saat load ✅ | INFO |
 | Lazy loading | Model di-load pertama kali saat `predict_logits()` dipanggil, bukan saat startup | INFO |
 | Device selection | `MODEL_DEVICE=auto` → CUDA jika available, else CPU | INFO |
@@ -205,12 +205,12 @@ except Exception as error:
 
 ### 🔴 CRITICAL — 0 temuan
 
-Tidak ditemukan bug kritis. Route POST `/api/analysis` pada `Backend/src/routes/analysis.py:23` sudah benar memanggil `controller.create_analysis()`.
+Tidak ditemukan bug kritis. Route POST `/api/analysis` pada `backend/src/routes/analysis.py:23` sudah benar memanggil `controller.create_analysis()`.
 
 ### 🟠 HIGH — 1 temuan
 
 **Default SECRET_KEY hard-coded**
-- **File:** `Backend/src/config/settings.py`, baris 10
+- **File:** `backend/src/config/settings.py`, baris 10
 - **Nilai saat ini:** `'pixel-t-dev-secret-change-in-production'`
 - **Bahaya:** Session signing, CSRF protection, dan enkripsi lainnya menjadi rentan jika secret known
 - **Pembenaran:** Override via env `SECRET_KEY` di `.env` production
@@ -247,7 +247,7 @@ Tidak ditemukan bug kritis. Route POST `/api/analysis` pada `Backend/src/routes/
 
 ### Bukti HIGH (default SECRET_KEY)
 ```
-Backend/src/config/settings.py:10:
+backend/src/config/settings.py:10:
     SECRET_KEY = os.getenv('SECRET_KEY', 'pixel-t-dev-secret-change-in-production')
 ```
 
@@ -258,7 +258,7 @@ Tidak ditemukan: Procfile, gunicorn.conf.py, docker-compose.yml, .wsgi
 
 ### Bukti MEDIUM (in-memory queue limitation)
 ```
-Backend/src/services/analysis_queue_service.py:
+backend/src/services/analysis_queue_service.py:
     class AnalysisJobQueue:
         def __init__(self, runner, max_waiting=3, auto_start=True):
             self._jobs: Deque[Dict[str, Any]] = deque()
@@ -267,7 +267,7 @@ Backend/src/services/analysis_queue_service.py:
 
 ### Bukti CRUD Delete Tombstone Behavior
 ```
-Backend/src/services/analysis_service.py:514-521:
+backend/src/services/analysis_service.py:514-521:
 except Exception as error:
     self._clear_deletion_mark(analysis_id)  # Tombstone CLEARED on DB failure
     raise APIError("DATABASE_ERROR", ...)
@@ -306,7 +306,7 @@ except Exception as error:
 | Syntax/compile | ✅ Exit 0 |
 | Test suite | ✅ 269 passed, 1 skipped |
 | Checkpoint integrity | ✅ SHA-256 identik, size 135644553 bytes |
-| Backend/ai/ unchanged | ✅ Tidak ada modifikasi |
+| backend/ai/ unchanged | ✅ Tidak ada modifikasi |
 | Tombstone behavior (DB failure) | ✅ Tombstone cleared (sesuai rancangan) |
 | Tombstone behavior (storage failure) | ✅ Tombstone retained (sesuai rancangan) |
 | Domain validation 3-jalur | ✅ Terlihat aktif |
@@ -346,11 +346,11 @@ Sistem **siap untuk staging** dengan catatan:
 | Metric | Nilai |
 |--------|-------|
 | pytest tests/ -q | **269 passed, 1 skipped, 0 failed** ✅ |
-| compileall Backend/src Backend/ai tests | **exit 0** ✅ |
+| compileall backend/src backend/ai tests | **exit 0** ✅ |
 | Checkpoint SHA-256 | `46521AE90D12F57F77A7B9921881910B41071DBBB1EFF4D2172A2C437564c581` ✅ |
 | Checkpoint size | **135644553 bytes** ✅ |
-| Backend/ai/ modified | **Tidak ada** ✅ |
-| Backend/src/ modified | **Tidak ada** ✅ |
+| backend/ai/ modified | **Tidak ada** ✅ |
+| backend/src/ modified | **Tidak ada** ✅ |
 | Commit/push | **Tidak ada** ✅ |
 | .env Kredensial | Hanya dibaca (read-only audit) ✅ |
 
@@ -360,7 +360,7 @@ Sistem **siap untuk staging** dengan catatan:
 
 Saya mengonfirmasi bahwa selama Tahap 9:
 - ❌ Tidak ada file produksi yang dimodifikasi
-- ❌ Tidak ada file baru di `Backend/src/` atau `Backend/ai/`
+- ❌ Tidak ada file baru di `backend/src/` atau `backend/ai/`
 - ❌ Tidak ada perubahan checkpoint model
 - ❌ Tidak ada operasi write ke database atau storage
 - ❌ Tidak ada commit atau push

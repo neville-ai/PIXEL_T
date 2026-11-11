@@ -12,17 +12,17 @@
 
 | ID | Temuan | Lokasi | Level | Kandidat tindakan | Status |
 |---|---|---|---|---|---|
-| S1 | `analysis_service.py` 1147 baris total (1029 baris non-kosong), 32 method/class, tanggung jawab bercampur | `Backend/src/services/analysis_service.py` | Tinggi | Pecah internal di balik facade stabil | **Belum diubah** |
+| S1 | `analysis_service.py` 1147 baris total (1029 baris non-kosong), 32 method/class, tanggung jawab bercampur | `backend/src/services/analysis_service.py` | Tinggi | Pecah internal di balik facade stabil | **Belum diubah** |
 | S2 | 19 `print()` inline, termasuk 17 log `[CORRELATION]`/`[TIMING]` | `analysis_service.py:254–1083` | Sedang | Ganti dengan logger terstruktur/helper | **Selesai (Langkah 1C)** |
-| S3 | Tiga decorator auth menduplikasi parsing Bearer | `Backend/src/core/auth.py:11,87,176` | Rendah | Ekstrak `_extract_bearer_token` | **Selesai (Langkah 1A)** |
-| S4 | Envelope error admin berbeda dari handler global | `Backend/src/controllers/admin_controller.py:26,46,63,84,98` | Sedang | Normalisasi envelope; cek FE | **Selesai (Langkah 1B)** |
-| S5 | `NewAnalysis` polling tidak memiliki batas maksimum eksplisit | `Frontend/src/pages/analysis/NewAnalysis.tsx:167–209` | Sedang | Tambah `MAX_POLL_ATTEMPTS`, status timeout | **Selesai (Langkah 2)** |
+| S3 | Tiga decorator auth menduplikasi parsing Bearer | `backend/src/core/auth.py:11,87,176` | Rendah | Ekstrak `_extract_bearer_token` | **Selesai (Langkah 1A)** |
+| S4 | Envelope error admin berbeda dari handler global | `backend/src/controllers/admin_controller.py:26,46,63,84,98` | Sedang | Normalisasi envelope; cek FE | **Selesai (Langkah 1B)** |
+| S5 | `NewAnalysis` polling tidak memiliki batas maksimum eksplisit | `frontend/src/pages/analysis/NewAnalysis.tsx:167–209` | Sedang | Tambah `MAX_POLL_ATTEMPTS`, status timeout | **Selesai (Langkah 2)** |
 | S6 | Halaman frontend besar | `DoctorProfile.tsx` 974, `NewAnalysis.tsx` 592, `History.tsx` 577, `AdminDashboard.tsx` 505, `Login.tsx` 487 | Sedang | Ekstrak subkomponen/helper internal | **Belum diubah** |
-| S7 | Domain gate dijalankan di upload dan lagi di `run_pipeline` | `analysis_service.py:428`, `Backend/ai/inference/pipeline.py:135` | Rendah | **Pertahankan** sebagai defense-in-depth | Tidak diubah |
-| S8 | Flag `tta_enabled` tidak dibaca loop aktif | `Backend/ai/inference/segmentation.py:18-21` | Rendah | **Jangan ubah**; sudah didokumentasikan dan dilindungi | Tidak diubah |
+| S7 | Domain gate dijalankan di upload dan lagi di `run_pipeline` | `analysis_service.py:428`, `backend/ai/inference/pipeline.py:135` | Rendah | **Pertahankan** sebagai defense-in-depth | Tidak diubah |
+| S8 | Flag `tta_enabled` tidak dibaca loop aktif | `backend/ai/inference/segmentation.py:18-21` | Rendah | **Jangan ubah**; sudah didokumentasikan dan dilindungi | Tidak diubah |
 | S9 | Fallback LLM timeout sempat 15.0 vs config 30.0 | `analysis_service.py:461-468` | Rendah | Sudah diselaraskan ke 30.0 | **Selesai (cleanup)** |
-| S10 | `fetch` frontend sempat tanpa timeout | `Frontend/src/utils/analysis.ts` | Sedang | Sudah ditambahkan `fetchWithTimeout` + `REQUEST_TIMEOUT` | **Selesai (cleanup)** |
-| S11 | `getCurrentUser` tidak terpakai | `Frontend/src/utils/auth.ts` (sebelum cleanup) | Rendah | Dihapus setelah grep | **Selesai (cleanup)** |
+| S10 | `fetch` frontend sempat tanpa timeout | `frontend/src/utils/analysis.ts` | Sedang | Sudah ditambahkan `fetchWithTimeout` + `REQUEST_TIMEOUT` | **Selesai (cleanup)** |
+| S11 | `getCurrentUser` tidak terpakai | `frontend/src/utils/auth.ts` (sebelum cleanup) | Rendah | Dihapus setelah grep | **Selesai (cleanup)** |
 | S12 | Duplikasi dokumen `.md`/`.txt` | `docs/APIContract`, `StyleGuide`, `DataModelSpecification`, laporan forensik | Rendah | Jangan gabung sebelum konfirmasi skripsi | Ditunda |
 | S13 | Root tooling diagram bercampur proyek | 7 file root | Sedang | Archive setelah path `__dirname` diperbaiki | Ditunda |
 
@@ -32,7 +32,7 @@
 
 ### 1.1 Bukti
 
-- File: `Backend/src/services/analysis_service.py`, **1147 baris total (1029 baris non-kosong)**.
+- File: `backend/src/services/analysis_service.py`, **1147 baris total (1029 baris non-kosong)**.
 - Class/def utama: `AnalysisProgressReporter` (baris 65), `AnalysisJobQueue` (151), `AnalysisService` (270), `validate_and_decode_image` (332), `create_analysis` (400), `get_analysis` (609), `list_user_analyses` (762), `delete_analysis` (815), `_run_analysis_job` (888), `_execute_pipeline` (908), `_require_domain_accept` (1097), `run_segmentation` (1120), `run_gradcam` (1135).
 - Tanggung jawab:
   1. Validasi file/gambar.

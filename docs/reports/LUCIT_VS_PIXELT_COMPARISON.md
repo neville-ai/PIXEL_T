@@ -16,7 +16,7 @@ PIXEL-T ingin disederhanakan dengan menggunakan LUCIT-master sebagai *referensi 
 
 ```
 LUCIT-master/
-├── Backend/
+├── backend/
 │   ├── .gitignore, .python-version, package.json/package-lock.json, requirements.txt
 │   └── src/
 │       ├── config/         settings.py, supabase.py
@@ -26,7 +26,7 @@ LUCIT-master/
 │       ├── routes/         chatbot, prediction, user
 │       ├── services/       ai_validator, chatbot, email, gradcam, segmentation, vertex_rest_client
 │       └── main.py         (entrypoint di dalam src/)
-├── Frontend/
+├── frontend/
 │   ├── .env.production, eslint.config.js, index.html, package*.json, README.md
 │   ├── public/images/ + src/assets/images/  (duplikasi aset!)
 │   └── src/
@@ -47,10 +47,10 @@ Karakteristik LUCIT: `src/` prefix di kedua stack; komponen/halaman dalam folder
 
 | Aspek | LUCIT-master | PIXEL-T | Catatan |
 |---|---|---|---|
-| Backend entrypoint | `Backend/src/main.py` | `Backend/run.py` | PIXEL-T lebih sederhana (tidak perlu `src/` prefix). Pertahankan `run.py`. |
-| Backend layer root | `Backend/src/*` | `Backend/src/*` | Sama; PIXEL-T lebih pendek (`app` vs `src`). |
-| Frontend entrypoint | `Frontend/src/main.tsx` | `Frontend/src/main.tsx` | Sama. |
-| Vite root package | `Frontend/package.json` | `Frontend/package.json` | Sama; PIXEL-T punya package.json di root untuk tooling diagram (`docx`, `canvas`). |
+| Backend entrypoint | `backend/src/main.py` | `backend/run.py` | PIXEL-T lebih sederhana (tidak perlu `src/` prefix). Pertahankan `run.py`. |
+| Backend layer root | `backend/src/*` | `backend/src/*` | Sama; PIXEL-T lebih pendek (`app` vs `src`). |
+| Frontend entrypoint | `frontend/src/main.tsx` | `frontend/src/main.tsx` | Sama. |
+| Vite root package | `frontend/package.json` | `frontend/package.json` | Sama; PIXEL-T memisahkan tooling dokumen/diagram root (`docx`, `@plantuml/core`) dari dependency aplikasi frontend. |
 
 ### 3.2 Backend Layering
 
@@ -63,7 +63,7 @@ Karakteristik LUCIT: `src/` prefix di kedua stack; komponen/halaman dalam folder
 | Repository | `repositories/*` | `repositories/*` | Sama. Pertahankan. |
 | Routes | `routes/*_routes.py` (blueprint-ish) | `routes/*.py` + `__init__.py` | PIXEL-T lebih sederhana. Pertahankan. |
 | Controllers | `controllers/*_controller.py` | `controllers/*_controller.py` | Sama. Pertahankan. |
-| Services | `services/*` (ai_validator, segmentation, gradcam) | `services/*` + `Backend/ai/inference/*` | PIP: pemisahan `ai/` sebagai modul AI eksternal adalah keputusan arsitektur PIXEL-T (model checkpoint di dalamnya). Pindahkan `ai/` → `Backend/ai/` untuk konsensi lokasi, jangan inisialisasi ulang. |
+| Services | `services/*` (ai_validator, segmentation, gradcam) | `services/*` + `backend/ai/inference/*` | PIP: pemisahan `ai/` sebagai modul AI eksternal adalah keputusan arsitektur PIXEL-T (model checkpoint di dalamnya). Pindahkan `ai/` → `backend/ai/` untuk konsensi lokasi, jangan inisialisasi ulang. |
 
 Catatan penting dari `FINAL_AUDIT_REPORT.md`: **LUCIT menyimpan password plaintext, pakai app global, dan tidak punya tes** — pola ini **TIDAK** layak ditiru. PIXEL-T layak dipertahankan di area tersebut.
 
@@ -82,24 +82,24 @@ Catatan penting dari `FINAL_AUDIT_REPORT.md`: **LUCIT menyimpan password plainte
 | Item | LUCIT | PIXEL-T | Catatan |
 |---|---|---|---|
 | Folder layer | `controllers`, `models`, `repositories`, `routes`, `services` | `core`, `controllers`, `repositories`, `routes`, `services` | PIXEL-T sudah lengkap untuk kebutuhan API. |
-| Model checkpoint | tidak ada di repo | `Backend/ai/models/*.pth` | Harus tetap di `Backend/ai/models/` — jangan dipindahkan atau dihapus. |
+| Model checkpoint | tidak ada di repo | `backend/ai/models/*.pth` | Harus tetap di `backend/ai/models/` — jangan dipindahkan atau dihapus. |
 | Database | tidak ada folder migrasi | `database/migrations/` | Pertahankan. |
-| Tes | tidak ada | `tests/Backend/`, `tests/ai/`, `tests/Frontend/` | PIXEL-T lebih baik. Pertahankan dua model tes (pytest di `tests/`, Vitest colocated). |
+| Tes | tidak ada | `tests/backend/`, `tests/ai/`, `tests/frontend/` | PIXEL-T lebih baik. Pertahankan dua model tes (pytest di `tests/`, Vitest colocated). |
 
 ### 3.5 Pemetaan File Analog (PIXEL-T ↔ LUCIT)
 
 | PIXEL-T | LUCIT | Paduan? |
 |---|---|---|
-| `Backend/src/core/auth.py` | `Backend/src/controllers/user_controller.py` | ≈ |
-| `Backend/src/core/errors.py` | (tidak ada di LUCIT) | PIXEL-T lebih baik |
-| `Backend/src/routes/analysis.py` | `Backend/src/routes/prediction_routes.py` | ≈ |
-| `Backend/src/services/analysis_service.py` | `Backend/src/services/ai_validator_service.py` + `segmentation_service.py` + `gradcam_service.py` | PIXEL-T satu file besar vs LUCIT pecah (LUCIT lebih sederhana per-file, tapi PIXEL-T satu entri tetap valid) |
-| `Backend/ai/inference/domain_validator.py` | `Backend/src/services/ai_validator_service.py` | ≈ |
-| `Backend/ai/inference/pipeline.py` | `Backend/src/services/*` | ≈ |
-| `Frontend/src/pages/analysis/NewAnalysis.tsx` | `Frontend/src/pages/analysis/index.tsx` | ≈ |
-| `Frontend/src/pages/history/History.tsx` | `Frontend/src/pages/history/index.tsx` | ≈ |
-| `Frontend/src/utils/auth.ts` | `Frontend/src/utils/session.ts` + `supabase.ts` | ≈ |
-| `Frontend/src/lib/supabase.ts` | `Frontend/src/utils/supabase.ts` | ≈ |
+| `backend/src/core/auth.py` | `backend/src/controllers/user_controller.py` | ≈ |
+| `backend/src/core/errors.py` | (tidak ada di LUCIT) | PIXEL-T lebih baik |
+| `backend/src/routes/analysis.py` | `backend/src/routes/prediction_routes.py` | ≈ |
+| `backend/src/services/analysis_service.py` | `backend/src/services/ai_validator_service.py` + `segmentation_service.py` + `gradcam_service.py` | PIXEL-T satu file besar vs LUCIT pecah (LUCIT lebih sederhana per-file, tapi PIXEL-T satu entri tetap valid) |
+| `backend/ai/inference/domain_validator.py` | `backend/src/services/ai_validator_service.py` | ≈ |
+| `backend/ai/inference/pipeline.py` | `backend/src/services/*` | ≈ |
+| `frontend/src/pages/analysis/NewAnalysis.tsx` | `frontend/src/pages/analysis/index.tsx` | ≈ |
+| `frontend/src/pages/history/History.tsx` | `frontend/src/pages/history/index.tsx` | ≈ |
+| `frontend/src/utils/auth.ts` | `frontend/src/utils/session.ts` + `supabase.ts` | ≈ |
+| `frontend/src/lib/supabase.ts` | `frontend/src/utils/supabase.ts` | ≈ |
 
 ---
 

@@ -14,7 +14,7 @@ Audit menyeluruh terhadap PIXEL-T dan LUCIT-master (proyek referensi) dilakukan 
 
 1. **PIXEL-T memiliki arsitektur yang lebih matang daripada LUCIT-master** dalam aspek layering (routes→controllers→services→repositories→core), config terpusat, client Supabase terpusat, error handler global, application factory (bukan app global), auth Bearer token, dan test suite (190 pytest + 298 vitest + build). LUCIT-master tidak memiliki tes, menyimpan password plaintext, menggunakan app global Flask, dan memakai localStorage + Flask session campuran — pola yang **tidak** layak ditiru.
 2. **Tidak ada fitur PIXEL-T yang terbukti rusak atau tidak terpakai.** Seluruh endpoint, pipeline AI (U-Net+ResNet50, TTA, threshold 0.55, Grad-CAM, domain gate), DB schema/RLS, dan alur auth konsisten dan teruji.
-3. **Refactoring bersifat pembersihan, bukan restrukturisasi:** tambahan template environment (`Backend/.env.example`, `Frontend/.env.example`), perbaikan dependency `google-genai`, dokumentasi README 2-terminal, dan verifikasi `.gitignore`. Tidak ada file yang dihapus; folder kosong `.gitkeep` dipertahankan sementara (perlu konsolidasi bertahap).
+3. **Refactoring bersifat pembersihan, bukan restrukturisasi:** tambahan template environment (`backend/.env.example`, `frontend/.env.example`), perbaikan dependency `google-genai`, dokumentasi README 2-terminal, dan verifikasi `.gitignore`. Tidak ada file yang dihapus; folder kosong `.gitkeep` dipertahankan sementara (perlu konsolidasi bertahap).
 4. **Regresi terverifikasi hijau:** pytest 190 passed/1 skipped, vitest 298/19 file, build sukses, hash model cocok. Tidak ada regresi dari perubahan Gemini yang belum di-commit.
 
 ---
@@ -38,11 +38,11 @@ Audit menyeluruh terhadap PIXEL-T dan LUCIT-master (proyek referensi) dilakukan 
 
 1. **Fase 1 (Discovery):** daftar file/direktori (eksklusif node_modules/.venv/cache/LUCIT-master/calibration/references), dependency, `.env.example` keys, `.gitignore`, `git status`.
 2. **Fase 2 (Analysis LUCIT):** pembacaan seluruh modul backend & frontend LUCIT (routes, controllers, services, repositories, config, utils, pages) dengan bukti file:baris.
-3. **Fase 3 (Audit PIXEL-T):** pembacaan modul backend (core, routes, controllers, services, repositories), AI/ML (`Backend/ai/inference/*`), frontend (`services/*`, `routes/AppRoutes.tsx`, guard, AuthContext), database migrasi, integrasi FE-BE, keamanan.
+3. **Fase 3 (Audit PIXEL-T):** pembacaan modul backend (core, routes, controllers, services, repositories), AI/ML (`backend/ai/inference/*`), frontend (`services/*`, `routes/AppRoutes.tsx`, guard, AuthContext), database migrasi, integrasi FE-BE, keamanan.
 4. **Fase 4 (Design):** `TARGET_ARCHITECTURE.md` berdasarkan rencana R1 + temuan audit.
 5. **Fase 5 (Refactor):** perubahan kecil terukur (dependency, template env, README) + verifikasi tes relevan.
 6. **Fase 6 (Cleanup):** audit pembersihan (belum ada penghapusan; kandidat didokumentasikan).
-7. **Fase 7 (Regression):** suite penuh Backend/AI + frontend + build + hash model.
+7. **Fase 7 (Regression):** suite penuh backend/AI + frontend + build + hash model.
 8. **Fase 8 (Reporting):** laporan final.
 
 ---
@@ -53,13 +53,13 @@ Audit menyeluruh terhadap PIXEL-T dan LUCIT-master (proyek referensi) dilakukan 
 
 | Area | Kekuatan | Bukti |
 |---|---|---|
-| Layering backend | routes → controllers → services → repositories → core, konsisten | `Backend/src/{routes,controllers,services,repositories,core}` |
-| Config | terpusat dari env, kelas Development/Testing/Production | `Backend/src/core/config.py` |
-| Client Supabase | singleton anon + service role terpisah | `Backend/src/core/supabase.py` |
-| Error handling | global handler + envelope standar `{success:false,error:{code,message}}` | `Backend/src/core/errors.py` |
-| Auth | Bearer token Supabase, role admin/dokter, account status pending/approved/rejected, ownership | `Backend/src/core/auth.py` |
+| Layering backend | routes → controllers → services → repositories → core, konsisten | `backend/src/{routes,controllers,services,repositories,core}` |
+| Config | terpusat dari env, kelas Development/Testing/Production | `backend/src/core/config.py` |
+| Client Supabase | singleton anon + service role terpisah | `backend/src/core/supabase.py` |
+| Error handling | global handler + envelope standar `{success:false,error:{code,message}}` | `backend/src/core/errors.py` |
+| Auth | Bearer token Supabase, role admin/dokter, account status pending/approved/rejected, ownership | `backend/src/core/auth.py` |
 | Domain Validation | heuristik dulu (hemat kuota) → LLM Gemini fail-closed; tanpa bypass; `_require_domain_accept` pada run_segmentation/run_gradcam | `domain_validator.py`, `llm_image_validator.py`, `analysis_service.py:1097` |
-| AI/ML | U-Net+ResNet50, checkpoint terverifikasi SHA-256, TTA 5×5, threshold 0.55, postprocessing deterministik, Grad-CAM target layer terkunci | `Backend/ai/config/model_config.py`, `Backend/ai/inference/*` |
+| AI/ML | U-Net+ResNet50, checkpoint terverifikasi SHA-256, TTA 5×5, threshold 0.55, postprocessing deterministik, Grad-CAM target layer terkunci | `backend/ai/config/model_config.py`, `backend/ai/inference/*` |
 | Test suite | pytest 190 + vitest 298 + env safety + model integration | `tests/**` |
 | DB | 8 migrasi + verifikasi, bucket storage, RLS (tidak diubah) | `database/migrations/001-008.sql` |
 | Dokumentasi | PRD, APIContract, DataModel, StyleGuide, ModelIntegration, audit forensik | `docs/` |
@@ -84,10 +84,10 @@ Audit menyeluruh terhadap PIXEL-T dan LUCIT-master (proyek referensi) dilakukan 
 
 | No | File | Perubahan |
 |---|---|---|
-| 0.4 | `Backend/requirements.txt` | Tambah `google-genai>=3.0.0,<3.1.0` |
+| 0.4 | `backend/requirements.txt` | Tambah `google-genai>=3.0.0,<3.1.0` |
 | 0.5 | `README.md` | Tambah prasyarat, panduan 2-terminal, arsitektur 3 pilar |
-| 0.6 | `Backend/.env.example` | Baru (template backend) |
-| 0.7 | `Frontend/.env.example` | Baru (template frontend) |
+| 0.6 | `backend/.env.example` | Baru (template backend) |
+| 0.7 | `frontend/.env.example` | Baru (template frontend) |
 | — | `.gitignore` | Tidak diubah (verifikasi saja) |
 | 0.1–0.3 | `config.py`, `llm_image_validator.py`, `test_llm_image_validator.py` | Perubahan Gemini (sudah ada di working tree, tidak diubah fase ini) |
 
@@ -158,13 +158,13 @@ Audit menyeluruh terhadap PIXEL-T dan LUCIT-master (proyek referensi) dilakukan 
  UNUSED_FILES_AUDIT.md       (baru, laporan #6)
  REGRESSION_TEST_REPORT.md   (baru, laporan #7)
  FINAL_AUDIT_REPORT.md       (baru, laporan #8)
- Backend/requirements.txt    (M: +google-genai>=3.0.0,<3.1.0)
+ backend/requirements.txt    (M: +google-genai>=3.0.0,<3.1.0)
  README.md                   (M: panduan instalasi)
- Backend/.env.example        (baru)
- Frontend/.env.example       (baru)
- Backend/src/core/config.py          (M sebelumnya: LLM timeout)
- Backend/src/services/llm_image_validator.py (M sebelumnya: Gemini)
- tests/Backend/test_llm_image_validator.py (M sebelumnya: tes Gemini)
+ backend/.env.example        (baru)
+ frontend/.env.example       (baru)
+ backend/src/core/config.py          (M sebelumnya: LLM timeout)
+ backend/src/services/llm_image_validator.py (M sebelumnya: Gemini)
+ tests/backend/test_llm_image_validator.py (M sebelumnya: tes Gemini)
 ```
 
 **Semua perubahan siap di-rollback dan menunggu persetujuan eksplisit untuk commit.**

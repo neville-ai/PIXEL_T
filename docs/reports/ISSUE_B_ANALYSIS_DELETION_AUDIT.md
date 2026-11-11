@@ -78,13 +78,13 @@ DELETE /api/history/<id>                          │
 
 | Komponen | File | Peran dalam lifecycle |
 |---|---|---|
-| Controller | `Backend/src/controllers/analysis_controller.py` | Terima HTTP, panggil service |
+| Controller | `backend/src/controllers/analysis_controller.py` | Terima HTTP, panggil service |
 | `create_analysis` | `analysis_service.py` | Validasi, upload original, buat record `processing`, `try_enqueue` job berisi `file_bytes` |
 | Queue | `analysis_queue_service.py` | In-memory FIFO per-process, `MAX_WAITING=3`, satu worker thread daemon, `_active_analysis_id` melacak in-flight |
 | `_run_analysis_job` | `analysis_service.py` | Panggil `_execute_pipeline`, tangkap & log semua exception (jangan bagi worker) |
 | `_execute_pipeline` | `analysis_service.py` | Delegate ke `AnalysisPipelineService` |
 | `AnalysisPipelineService.execute` | `analysis_pipeline_service.py` | Progress reporter, jalankan `pipeline_runner`, upload 4 artefak, `update(completed)`; pada error: hapus artefak, `update(failed)`, raise `APIError` |
-| Pipeline AI | `Backend/ai/inference/pipeline.py` | Domain gate internal, preprocess, TTA, postprocess, Grad-CAM (tidak diubah tahap ini) |
+| Pipeline AI | `backend/ai/inference/pipeline.py` | Domain gate internal, preprocess, TTA, postprocess, Grad-CAM (tidak diubah tahap ini) |
 | Progress | `analysis_progress_service.py` | Tulis `current_step`/`progress_percent` ke DB, throttled, gagal-swalah |
 | `delete_analysis` | `analysis_service.py` | `get_by_id` → `repository.delete` → `storage.delete_analysis_files` (best-effort) → 200 walaupun storage gagal (DECISION A) |
 | Repository | `analysis_repository.py` | Supabase CRUD dengan ownership `eq("user_id")`; `update`/`delete` mencocokkan 0 baris → `None`/`False` |
@@ -175,9 +175,9 @@ Tiga urutan interleaving:
 |---|---|---|---|---|---|---|
 | **1. Hapus job menunggu; tolak hapus saat job aktif** | Tidak ada pekerjaan sia-sia untuk job menunggu; tidak ada race pada job yang belum dimulai | Pengguna tidak dapat menghapus analisis yang sedang diproses (UX buruk untuk inferensi lama); perlu mekanisme antrian untuk menarik job dari tengah deque | Tinggi (modifikasi `AnalysisJobQueue` untuk hapus job menunggu + status "sedang diproses" yang dicek `delete_analysis`) | Queue perlu operasi hapus dari antrean yang aman secara thread | DB/storage tidak berubah | Buruk: tombol hapus kadang ditolak tanpa estimasi waktu |
 | **2. Soft delete + cancellation flag** | Worker dapat berhenti lebih awal; record tetap terlacak | Perlu kolom/status baru di DB (melanggar batasan skema tanpa persetujuan); inferensi TTA berjalan panjang dan tidak dapat dihentikan di tengah forward pass tanpa membunuh thread | Tinggi (ubah skema DB, flag, pemeriksaan di berbagai titik pipeline) | Queue tetap menjalankan job aktif hingga akhir | Perlu update status tambahan; risiko status konsisten | Baik jika diberi respons "sedang dibatalkan" |
-| **3. Cooperative cancellation pada batas tahapan pipeline** (pemeriksaan flag di antara phase) | Terkontain dalam lapisan service; tidak mengubah `Backend/ai/`; worker berhenti segera setelah fase selesai | Tidak dapat menghentikan inferensi yang sedang berjalan (TTA/Grad-CAM tetap sampai selesai fase); flag harus diperiksa sebelum setiap write DB untuk mencegah resurreksi | Sedang (tambahkan tombstone set di `AnalysisService`, dicek sebelum `update(completed/failed)`) | Job aktif tetap habis, tapi write hasil dapat dicegah | DB tidak ditimpa setelah tombstone; storage masih orphan risk (DECISION A) | Cukup baik: hapus segera diterima, hasil tidak muncul |
+| **3. Cooperative cancellation pada batas tahapan pipeline** (pemeriksaan flag di antara phase) | Terkontain dalam lapisan service; tidak mengubah `backend/ai/`; worker berhenti segera setelah fase selesai | Tidak dapat menghentikan inferensi yang sedang berjalan (TTA/Grad-CAM tetap sampai selesai fase); flag harus diperiksa sebelum setiap write DB untuk mencegah resurreksi | Sedang (tambahkan tombstone set di `AnalysisService`, dicek sebelum `update(completed/failed)`) | Job aktif tetap habis, tapi write hasil dapat dicegah | DB tidak ditimpa setelah tombstone; storage masih orphan risk (DECISION A) | Cukup baik: hapus segera diterima, hasil tidak muncul |
 | **4. Tombstone / deletion state** | Mencegah pipeline menulis kembali ke analisis yang dihapus dengan jelas | Memerlukan status baru atau tabel sampingan (ubah skema DB — melanggar batasan) | Tinggi (skema DB + semua pemanggil status) | Queue perlu mengetahui tombstone | DB/storage perlu koordinasi tambahan | Baik |
-| **5. Kombinasi** (tombstone in-memory + purge antrean + fence write pipeline) | Cakupan terbaik dalam batasan kode saat ini; tidak mengubah skema DB atau `Backend/ai/` | Masih memerlukan pengambilan keputusan tentang berapa lama tombstone diingat (memori per-process); proses restart hilang tombstone | Sedang–Tinggi | Waiting job dengan tombstone dapat diabaikan saat di-dequeue; job aktif tetap berjalan tapi write dicegah | Write fence mencegah resurreksi; orphan storage tetap risiko residual | Terbaik yang tersedia sekarang |
+| **5. Kombinasi** (tombstone in-memory + purge antrean + fence write pipeline) | Cakupan terbaik dalam batasan kode saat ini; tidak mengubah skema DB atau `backend/ai/` | Masih memerlukan pengambilan keputusan tentang berapa lama tombstone diingat (memori per-process); proses restart hilang tombstone | Sedang–Tinggi | Waiting job dengan tombstone dapat diabaikan saat di-dequeue; job aktif tetap berjalan tapi write dicegah | Write fence mencegah resurreksi; orphan storage tetap risiko residual | Terbaik yang tersedia sekarang |
 
 **Peringatan:** Alternatif 2 dan 4 mengubah skema DB / status lifecycle, yang melanggar batasan audit ini ("Struktur database tanpa persetujuan desain"). Alternatif 3 dan 5 paling sesuai dengan batasan yang ada.
 
@@ -185,14 +185,14 @@ Tiga urutan interleaving:
 
 ## 7. Rekomendasi Desain
 
-Berdasarkan batasan (tidak mengubah `Backend/ai/`, skema DB, kapasitas antrean, progress reporter, format API) dan prinsip "jangan mengorbankan keamanan lifecycle demi kecepatan tombol hapus", rekomendasi:
+Berdasarkan batasan (tidak mengubah `backend/ai/`, skema DB, kapasitas antrean, progress reporter, format API) dan prinsip "jangan mengorbankan keamanan lifecycle demi kecepatan tombol hapus", rekomendasi:
 
 1. **Tandai penghapusan (tombstone) di memori `AnalysisService`** sebelum `repository.delete`, dengan kunci internal, sehingga pipeline/worker dapat mengetahui bahwa analisis telah ditandai untuk dihapus.
 2. **Purge antrean menunggu** saat `delete_analysis`: hapus job yang masih menunggu dengan `analysis_id` yang sama dari `AnalysisJobQueue._jobs` (dengan kunci antrean). Job yang sudah aktif (`_active_analysis_id`) tidak dapat ditarik keluar — ini dapat diterima, sebagai longgaran terhadap alternatif 1.
 3. **Write fence di `AnalysisPipelineService.execute`:** sebelum menulis `update(completed)` maupun `update(failed)`, verifikasi apakah analisis masih layak (tombstone belum diatur / record masih ada). Jika ditandai dihapus: bersihkan artefak yang diunggah lalu kembali tanpa menulis DB — mencegah resurreksi (R1).
 4. **Terapkan `job_queue.contains` sebagai acuan write fence?** Tidak cukup karena `contains` hanya melacak proses ini dan berubah saat worker mulai; gunakan tombstone eksplisit di `AnalysisService`.
 5. **Terapkan DECISION A tanpa perubahan:** DB-delete dulu, storage cleanup best-effort, kembali `200`. Orphan storage ditanggulangi nanti oleh garbage collector terpisah (di luar lingkup ini).
-6. **Tidak ubah `run_pipeline` di `Backend/ai/`** dan tidak tambah status DB baru.
+6. **Tidak ubah `run_pipeline` di `backend/ai/`** dan tidak tambah status DB baru.
 
 Hasil akhir yang diinginkan: DELETE segera mengembalikan `200`; record dan storage dibersihkan; job yang masih menunggu dibuang; job aktif menyelesaikan inferensi tetapi **tidak menulis hasil kembali** ke analisis yang sudah dihapus; pengguna melihat `404` saat GET setelah hapus.
 
@@ -200,20 +200,20 @@ Hasil akhir yang diinginkan: DELETE segera mengembalikan `200`; record dan stora
 
 ## 8. Daftar File yang Perlu Diubah (Implementasi Nanti)
 
-1. `Backend/src/services/analysis_service.py`
+1. `backend/src/services/analysis_service.py`
    - Tambah mekanisme tombstone/cancellation set (in-memory, dilindungi kunci).
    - `delete_analysis`: set tombstone, purge job menunggu dari antrean, lalu `repository.delete` + storage cleanup.
    - `_execute_pipeline` / `_run_analysis_job`: hosekan write fence sebelum persisten akhir (atau lewat parameter ke `AnalysisPipelineService`).
-2. `Backend/src/services/analysis_queue_service.py`
+2. `backend/src/services/analysis_queue_service.py`
    - Tambah operasi aman-thread untuk menghapus job menunggu berdasarkan `analysis_id` (tidak mengubah kapasitas `MAX_WAITING`).
-3. `Backend/src/services/analysis_pipeline_service.py`
+3. `backend/src/services/analysis_pipeline_service.py`
    - Terima/write fence: sebelum `repository.update(completed)` dan `update(failed)`, periksa apakah analisis masih valid; jika tombstone, bersihkan artefak dan keluar tanpa write DB.
-4. `Backend/src/services/storage_service.py`
+4. `backend/src/services/storage_service.py`
    - Tidak perlu diubah (sudah ada `delete_analysis_files` + `validate_path_ownership`).
-5. `Backend/src/repositories/analysis_repository.py`
+5. `backend/src/repositories/analysis_repository.py`
    - Tidak perlu diubah (tidak ada perubahan skema).
 
-File yang **tidak** boleh diubah: `Backend/ai/*`, `analysis_progress_service.py`, skema DB, format API, kapasitas antrean.
+File yang **tidak** boleh diubah: `backend/ai/*`, `analysis_progress_service.py`, skema DB, format API, kapasitas antrean.
 
 ---
 

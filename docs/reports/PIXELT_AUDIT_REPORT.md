@@ -3,7 +3,7 @@
 **Tanggal:** 11 November 2026  
 **Branch aktif:** `fitur/validasi-input`  
 **HEAD:** `cbb5296`  
-**Status saat audit awal:** 3 file termodifikasi belum di-commit (`Backend/src/core/config.py`, `Backend/src/services/llm_image_validator.py`, `tests/Backend/test_llm_image_validator.py`); **status terkini (11 Nov 2026):** 18 file modified/deleted (hasil cleanup tahap 5–6) + 24 file untracked (13 laporan audit wajib baru + 9 laporan audit lama dari fase sebelumnya + `Backend/.env.example`, `Frontend/.env.example`), staging kosong — lihat `FINAL_PROJECT_AUDIT.md` §3.  
+**Status saat audit awal:** 3 file termodifikasi belum di-commit (`backend/src/core/config.py`, `backend/src/services/llm_image_validator.py`, `tests/backend/test_llm_image_validator.py`); **status terkini (11 Nov 2026):** 18 file modified/deleted (hasil cleanup tahap 5–6) + 24 file untracked (13 laporan audit wajib baru + 9 laporan audit lama dari fase sebelumnya + `backend/.env.example`, `frontend/.env.example`), staging kosong — lihat `FINAL_PROJECT_AUDIT.md` §3.<br>
 **Sumber bukti:** baca langsung file, grep terverifikasi, `PROJECT_INVENTORY.md`, `LUCIT_ARCHITECTURE_ANALYSIS.md`  
 **Sifat:** read-only. Tidak ada file PIXEL-T yang diubah pada fase ini.  
 **Prinsip:** SAFETY > FUNCTIONALITY > CORRECTNESS > MAINTAINABILITY > SIMPLICITY
@@ -20,14 +20,14 @@ Temuan utama untuk perhatian (tidak diubah pada fase ini, hanya didokumentasikan
 
 | # | Temuan | Lokasi | Risiko | Tindakan |
 |---|--------|--------|--------|----------|
-| F1 | `analysis_service.py` sangat besar (1147 baris total saat ini; 1029 baris non-kosong; 1145 pada HEAD `cbb5296`) - orchestrasi validation, domain gate, LLM gate, storage, DB, queue, worker, pipeline, progress | `Backend/src/services/analysis_service.py` | Pemeliharaan; risiko regresi tinggi jika diubah tanpa cakupan test | Kandidat pemecahan bertahap Fase 5-6, hanya jika aman |
-| F2 | `fetch` di `analysis.ts` tidak menetapkan timeout (temuan awal) | `Frontend/src/utils/analysis.ts`, `Backend/src/core/config.py` | Polling/request bisa macet lama tanpa feedback | **SELESAI (cleanup):** `fetchWithTimeout` + `ApiRequestError('REQUEST_TIMEOUT')`, timeout default 30 s, upload 90 s; tidak mengubah perilaku inference |
-| F3 | Fallback timeout LLM hardcoded `15.0` detik (temuan awal) vs `Config.LLM_VALIDATION_TIMEOUT_S` default `30.0` | `Backend/src/services/analysis_service.py`, `Backend/src/core/config.py:38` | Inkonstensi kecil | **SELESAI (cleanup):** fallback diselaraskan ke `30.0` |
-| F4 | Folder kosong berisi `.gitkeep` (10 direktori) — bukan bug, hanya konsistensi struktur (temuan awal) | `Backend/src/{models,schemas,utils}`, `database/seed`, `Frontend/src/components/{analysis,history}`, `Frontend/src/{types,utils}`, `scripts/{deployment,setup}` | Rendah | **SELESAI (cleanup):** 10 file `.gitkeep`-only dihapus; 22 file tersisa yang masih perlu dipetakan (kandidat pending) |
-| F5 | Artefak build & log ada di working tree (gitignored) | `Frontend/dist`, `Frontend/tsconfig.tsbuildinfo`, `backend_foreground*.log` | Rendah | **SELESAI (cleanup):** dibersihkan, kemudian dibuat ulang oleh build baseline (`npm run build` exit 0); artefak bersifat regenerable |
-| F6 | `google-genai` terimpor tetapi belum tercatat di `Backend/requirements.txt` (temuan awal) | `llm_image_validator.py` vs `Backend/requirements.txt` | Reproducibility | **SELESAI (cleanup):** ditambahkan `google-genai>=3.0.0,<3.1.0`; `pip check` lulus |
-| F7 | `getCurrentUser` diekspor di `auth.ts` tetapi tidak terpakai (temuan awal) | `Frontend/src/utils/auth.ts` (sebelum cleanup) | Rendah | **SELESAI (cleanup):** dihapus setelah grep menyeluruh tidak menemukan pemanggil |
-| F8 | `NewAnalysis.tsx` polling tidak mencantumkan batas maksimum eksplisit terlihat (berbeda `AnalysisResult.tsx` MAX_POLL_ATTEMPTS=12) | `Frontend/src/pages/analysis/NewAnalysis.tsx:167` | Polling bisa berjalan lama jika backend macet | Periksa batas polling; dokumentasi |
+| F1 | `analysis_service.py` sangat besar (1147 baris total saat ini; 1029 baris non-kosong; 1145 pada HEAD `cbb5296`) - orchestrasi validation, domain gate, LLM gate, storage, DB, queue, worker, pipeline, progress | `backend/src/services/analysis_service.py` | Pemeliharaan; risiko regresi tinggi jika diubah tanpa cakupan test | Kandidat pemecahan bertahap Fase 5-6, hanya jika aman |
+| F2 | `fetch` di `analysis.ts` tidak menetapkan timeout (temuan awal) | `frontend/src/utils/analysis.ts`, `backend/src/core/config.py` | Polling/request bisa macet lama tanpa feedback | **SELESAI (cleanup):** `fetchWithTimeout` + `ApiRequestError('REQUEST_TIMEOUT')`, timeout default 30 s, upload 90 s; tidak mengubah perilaku inference |
+| F3 | Fallback timeout LLM hardcoded `15.0` detik (temuan awal) vs `Config.LLM_VALIDATION_TIMEOUT_S` default `30.0` | `backend/src/services/analysis_service.py`, `backend/src/core/config.py:38` | Inkonstensi kecil | **SELESAI (cleanup):** fallback diselaraskan ke `30.0` |
+| F4 | Folder kosong berisi `.gitkeep` (10 direktori) — bukan bug, hanya konsistensi struktur (temuan awal) | `backend/src/{models,schemas,utils}`, `database/seed`, `frontend/src/components/{analysis,history}`, `frontend/src/{types,utils}`, `scripts/{deployment,setup}` | Rendah | **SELESAI (cleanup):** 10 file `.gitkeep`-only dihapus; 22 file tersisa yang masih perlu dipetakan (kandidat pending) |
+| F5 | Artefak build & log ada di working tree (gitignored) | `frontend/dist`, `frontend/tsconfig.tsbuildinfo`, `backend_foreground*.log` | Rendah | **SELESAI (cleanup):** dibersihkan, kemudian dibuat ulang oleh build baseline (`npm run build` exit 0); artefak bersifat regenerable |
+| F6 | `google-genai` terimpor tetapi belum tercatat di `backend/requirements.txt` (temuan awal) | `llm_image_validator.py` vs `backend/requirements.txt` | Reproducibility | **SELESAI (cleanup):** ditambahkan `google-genai>=3.0.0,<3.1.0`; `pip check` lulus |
+| F7 | `getCurrentUser` diekspor di `auth.ts` tetapi tidak terpakai (temuan awal) | `frontend/src/utils/auth.ts` (sebelum cleanup) | Rendah | **SELESAI (cleanup):** dihapus setelah grep menyeluruh tidak menemukan pemanggil |
+| F8 | `NewAnalysis.tsx` polling tidak mencantumkan batas maksimum eksplisit terlihat (berbeda `AnalysisResult.tsx` MAX_POLL_ATTEMPTS=12) | `frontend/src/pages/analysis/NewAnalysis.tsx:167` | Polling bisa berjalan lama jika backend macet | Periksa batas polling; dokumentasi |
 | F9 | Dokumentasi `.md` memiliki pasangan `.txt` duplikat (APIContract, StyleGuide, DataModelSpecification, AdminDashboardAndApproveForensicReport) | `docs/*.md` vs `docs/*.txt` | Artefak skripsi; pertahankan sampai konfirmasi | Jangan hapus |
 
 ---
@@ -36,7 +36,7 @@ Temuan utama untuk perhatian (tidak diubah pada fase ini, hanya didokumentasikan
 
 ### A.1 Struktur `src/`
 
-`Frontend/src/` berisi 87 file terlacak (tanpa `.gitkeep`, build cache, dan `dist/`). Kategori:
+`frontend/src/` berisi 87 file terlacak (tanpa `.gitkeep`, build cache, dan `dist/`). Kategori:
 
 | Kategori | File/Folder | Catatan |
 |---|---|---|
@@ -57,7 +57,7 @@ Folder yang hanya berisi `.gitkeep` (kosong): `components/analysis`, `components
 
 ### A.2 Routing
 
-**Bukti:** `Frontend/src/routes/AppRoutes.tsx:19-113`.
+**Bukti:** `frontend/src/routes/AppRoutes.tsx:19-113`.
 
 - `/` → redirect `/login`
 - `/login`, `/register`, `/reset-password` → `PublicOnlyRoute`
@@ -70,7 +70,7 @@ Guard cocok dengan backend `require_approved_doctor` dan `require_admin`. Konsis
 
 ### A.3 Services/API
 
-**Bukti:** `Frontend/src/utils/analysis.ts:1-225`.
+**Bukti:** `frontend/src/utils/analysis.ts:1-225`.
 
 - `API_BASE_URL` dari `VITE_API_BASE_URL` atau fallback `http://localhost:5000/api` (`:3-5`).
 - `authenticatedRequest` mengambil sesi Supabase, mengirim `Authorization: Bearer <token>`, mencoba refresh sekali pada 401, lalu throw (`:95-174`).
@@ -87,11 +87,11 @@ Guard cocok dengan backend `require_approved_doctor` dan `require_admin`. Konsis
 
 - Supabase-based; `getCurrentSession`, `onAuthStateChange`; role dari `app_metadata.role` (admin, server-write-only) lalu `doctor_profiles` (dokter).
 - `ProtectedRoute` blokir `pending`/`rejected`; `DoctorRoute` blokir admin; `AdminRoute` hanya `role === 'admin'`.
-- Konsisten dengan `Backend/src/core/auth.py:176-275` (`require_approved_doctor`) dan `:87-173` (`require_admin`).
+- Konsisten dengan `backend/src/core/auth.py:176-275` (`require_approved_doctor`) dan `:87-173` (`require_admin`).
 
 ### A.5 Polling & Loading
 
-**Bukti:** `Frontend/src/pages/analysis/NewAnalysis.tsx:160-215`, `AnalysisResult.tsx:80-106`.
+**Bukti:** `frontend/src/pages/analysis/NewAnalysis.tsx:160-215`, `AnalysisResult.tsx:80-106`.
 
 - `NewAnalysis.tsx`: polling `getAnalysis` setelah `POST /api/analysis` mengembalikan `202 processing`; `pollCount` dicatat; henti pada status terminal (`completed`/`failed`) atau 401 → minta login ulang. Error jaringan sementara tetap polling.
 - `AnalysisResult.tsx`: `MAX_POLL_ATTEMPTS = 12` (`:10`), henti setelah kuota tercapai (`:105-106`).
@@ -122,7 +122,7 @@ Guard cocok dengan backend `require_approved_doctor` dan `require_admin`. Konsis
 
 ### B.1 Struktur & Entry Point
 
-- `Backend/run.py` → `app.create_app()` → Flask application factory (`Backend/src/__init__.py:8-33`).
+- `backend/run.py` → `app.create_app()` → Flask application factory (`backend/src/__init__.py:8-33`).
 - Factory: load config, CORS (`/api/*`), error handlers, register blueprints. Tidak ada inisialisasi DB/AI saat factory (di-lazy di service).
 - Blueprint di `routes/__init__.py:6-10` dengan prefix `/api`.
 
@@ -141,11 +141,11 @@ Guard cocok dengan backend `require_approved_doctor` dan `require_admin`. Konsis
 | POST | `/api/admin/doctors/<id>/approve` | `require_admin` | `AdminController.approve_doctor` | `routes/admin.py:30-34` |
 | POST | `/api/admin/doctors/<id>/reject` | `require_admin` | `AdminController.reject_doctor` | `routes/admin.py:37-45` |
 
-Kontrak konsisten dengan `Frontend/src/utils/analysis.ts` (path, method, `expectData` untuk DELETE).
+Kontrak konsisten dengan `frontend/src/utils/analysis.ts` (path, method, `expectData` untuk DELETE).
 
 ### B.3 Auth & Keamanan
 
-**Bukti:** `Backend/src/core/auth.py`, `core/supabase.py`, `core/errors.py`.
+**Bukti:** `backend/src/core/auth.py`, `core/supabase.py`, `core/errors.py`.
 
 - `require_auth`, `require_admin`, `require_approved_doctor`: verifikasi Bearer token via `supabase.auth.get_user(token)`; admin lewat `app_metadata.role` (server-write-only, tidak bisa diubah user via client); dokter lewat `doctor_profiles` (`role`, `account_status`).
 - Ownership: `AnalysisRepository.get_by_id(analysis_id, user_id, ...)` memfilter `user_id`; `StorageService.validate_path_ownership` memastikan path milik user.
@@ -175,7 +175,7 @@ Tanggung jawab (terverifikasi baris):
 
 ### B.5 Domain Validation (heuristik + LLM)
 
-**Bukti:** `Backend/ai/inference/domain_validator.py`, `Backend/src/services/llm_image_validator.py`, `analysis_service.py:427-496`.
+**Bukti:** `backend/ai/inference/domain_validator.py`, `backend/src/services/llm_image_validator.py`, `analysis_service.py:427-496`.
 
 - Heuristik (`ColonoscopyDomainValidator.validate_bytes`): REJECT/UNCERTAIN → tidak ada file/record/job.
 - LLM (Gemini): `response_mime_type="application/json"`, `response_schema`, `thinking_config` low, `max_output_tokens=1024`, timeout 30 s, retry `attempts=1`, fail-closed (ERROR → UNCERTAIN_COLONOSCOPY_IMAGE).
@@ -184,7 +184,7 @@ Tanggung jawab (terverifikasi baris):
 
 ### B.6 Storage
 
-**Bukti:** `Backend/src/services/storage_service.py`.
+**Bukti:** `backend/src/services/storage_service.py`.
 
 - Path: `analysis/{user_id}/{analysis_id}/{category}/{filename}`; kategori `original`, `segmentation`, `gradcam`.
 - `sanitize_id` mencegah path traversal; `validate_path_ownership` memastikan kepemilikan.
@@ -192,7 +192,7 @@ Tanggung jawab (terverifikasi baris):
 
 ### B.7 Config
 
-**Bukti:** `Backend/src/core/config.py:1-76`.
+**Bukti:** `backend/src/core/config.py:1-76`.
 
 - `APP_ENV`, `SECRET_KEY`, host/port, `MAX_CONTENT_LENGTH` 10 MB, CORS origins, Supabase URL/anon/service role/bucket.
 - Model: checkpoint path, device, inference enabled, domain validation enabled.
@@ -257,7 +257,7 @@ Tanggung jawab (terverifikasi baris):
 
 ### D.2 Repository & Supabase Client
 
-- `AnalysisRepository` (`Backend/src/repositories/analysis_repository.py:5-196`): `create`, `get_by_id`, `list_by_user`, `update`, `delete` dengan opsi `use_service_role`; validasi lifecycle/status segmentasi.
+- `AnalysisRepository` (`backend/src/repositories/analysis_repository.py:5-196`): `create`, `get_by_id`, `list_by_user`, `update`, `delete` dengan opsi `use_service_role`; validasi lifecycle/status segmentasi.
 - `get_supabase_client` (`core/supabase.py:45-83`): singleton anon + service role; `is_supabase_configured` cek env.
 - Ownership query pada `get_by_id`/`list_by_user`/`delete` memfilter `user_id`.
 
@@ -367,7 +367,7 @@ Semua fitur yang ada terduga berfungsi (terdokumentasi baseline test). Tidak ada
 | T3 | Backend | Fallback LLM timeout 15.0 vs config 30.0 | **SELESAI (cleanup):** fallback diselaraskan 30.0 | Rendah |
 | T4 | Frontend | `fetch` sudah bertimeout (cleanup); `NewAnalysis` masih tanpa batas polling | **Timeout selesai**; batas polling = Langkah 2 Tahap 7 (disetujui) | Sedang (UX) |
 | T5 | Struktur | 10 folder `.gitkeep`-only sudah dihapus; 22 `.gitkeep` tersisa | **Sebagian selesai**; konsolidasi lanjutan pending approval | Rendah |
-| T6 | Artefak | `Frontend/dist`, `tsconfig.tsbuildinfo`, log root di working tree | **SELESAI (cleanup):** dibersihkan; artefak regenerable dibuat ulang oleh build baseline | Rendah |
+| T6 | Artefak | `frontend/dist`, `tsconfig.tsbuildinfo`, log root di working tree | **SELESAI (cleanup):** dibersihkan; artefak regenerable dibuat ulang oleh build baseline | Rendah |
 | T7 | Kode potensi tidak terpakai | `getCurrentUser` di `auth.ts` | **SELESAI (cleanup):** dihapus setelah grep menyeluruh | Rendah |
 | T8 | Dokumentasi | Duplikat `.md`/`.txt` di `docs/` | Pertahankan (artefak skripsi) | N/A |
 

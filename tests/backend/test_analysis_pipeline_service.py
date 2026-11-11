@@ -21,7 +21,7 @@ from src.services.analysis_service import AnalysisService
 from src.services.storage_service import StorageService
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-BACKEND_PATH = REPO_ROOT / "Backend"
+BACKEND_PATH = REPO_ROOT / "backend"
 
 
 class FakeRepository:

@@ -39,8 +39,8 @@ htmlcov/
 *.ckpt
 *.onnx
 *.safetensors
-Backend/ai/models/*
-!Backend/ai/models/.gitkeep
+backend/ai/models/*
+!backend/ai/models/.gitkeep
 
 # Runtime / temporary files
 *.log

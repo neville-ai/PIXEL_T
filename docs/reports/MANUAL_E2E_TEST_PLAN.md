@@ -12,8 +12,8 @@
 
 | Item | Kondisi terverifikasi |
 |---|---|
-| Backend `.env` (Backend/.env) | Tersedia; kredensial Supabase & Gemini terisi (nilai tidak dicetak) |
-| Frontend `.env` (Frontend/.env) | Tersedia; VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_API_BASE_URL terisi |
+| Backend `.env` (backend/.env) | Tersedia; kredensial Supabase & Gemini terisi (nilai tidak dicetak) |
+| Frontend `.env` (frontend/.env) | Tersedia; VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_API_BASE_URL terisi |
 | Supabase Auth health | HTTP 200 (terjangkau) |
 | Supabase Storage bucket | HTTP 200 via service role (`analysis-assets`) |
 | Gemini SDK | google-genai 3.0.0 terpasang; `models.list()` dan `models.get(model)` OK |
@@ -45,7 +45,7 @@ npm run dev
 ```
 Aplikasi: `http://localhost:5173`
 
-> Catatan: jalankan keduanya **dari direktori masing-masing** agar `Backend/.env` dan `Frontend/.env` terbaca. Model checkpoint sudah ada di `Backend/ai/models/`.
+> Catatan: jalankan keduanya **dari direktori masing-masing** agar `backend/.env` dan `frontend/.env` terbaca. Model checkpoint sudah ada di `backend/ai/models/`.
 
 ---
 

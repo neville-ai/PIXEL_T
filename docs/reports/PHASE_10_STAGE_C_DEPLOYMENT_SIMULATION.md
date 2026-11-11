@@ -24,7 +24,7 @@ Tahap 10 Stage C merupakan simulasi deployment lokal untuk memverifikasi bahwa s
 | Model smoke test (checkpoint + preprocessing) | ✅ PASS |
 | Full regression suite | ✅ **349 passed, 2 skipped** |
 | Checkpoint SHA-256 | ✅ Identik (`46521ae9…C581`) |
-| `Backend/ai/` | ✅ Tidak berubah |
+| `backend/ai/` | ✅ Tidak berubah |
 
 **Kesimpulan:** `READY FOR PRODUCTION WITH CONDITIONS`
 
@@ -78,7 +78,7 @@ Gunicorn berhasil diinstal dan dikonfigurasi. Simulasi Gunicorn dibatasi pada ve
 
 **Verifikasi manual (shell):**
 ```bash
-$ gunicorn --check-config -c Backend/gunicorn.conf.py src.main:app
+$ gunicorn --check-config -c backend/gunicorn.conf.py src.main:app
 # Konfigurasi valid — worker_count=1, timeout=120, graceful_timeout=60
 ```
 
@@ -159,7 +159,7 @@ Test menggunakan `AnalysisService` dengan fake repository, storage, dan pipeline
 | `prepare_image()` accepts PIL Image | ✅ PASS |
 
 **Checklist:**
-- Checkpoint path: `Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth`
+- Checkpoint path: `backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth`
 - SHA-256: `46521AE90D12F57F77A7B9921881910B41071DBBB1EFF4D2172A2C437564C581` ✅
 - Input size: 512×512, threshold: 0.55 ✅
 - Preprocessing output tensor shape: `(1, 3, 512, 512)` ✅
@@ -195,10 +195,10 @@ Total test files added: 2 (`test_stage_b.py`, `test_stage_c.py`)
 
 | Item | Nilai | Status |
 |------|-------|--------|
-| File | `Backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` | — |
+| File | `backend/ai/models/PIXEL-T_Scenario1_UNet_ResNet50_Ver22_best.pth` | — |
 | SHA-256 | `46521ae90d12f57f77a7b9921881910b41071dbbb1eff4d2172a2c437564c581` | ✅ Identik |
 | Ukuran | 135.644.553 bytes | ✅ |
-| `Backend/ai/` contents | 29 files, semua unchanged | ✅ |
+| `backend/ai/` contents | 29 files, semua unchanged | ✅ |
 
 Compileall juga lulus tanpa error.
 
@@ -220,17 +220,17 @@ Compileall juga lulus tanpa error.
 
 | File | Aksi | Perubahan |
 |------|------|-----------|
-| `Backend/src/controllers/analysis_controller.py` | Dimodifikasi | Tambah singleton `controller = AnalysisController()` di module level |
-| `Backend/src/routes/analysis.py` | Dimodifikasi | Update import ke shared singleton + re-export `AnalysisController` untuk compat |
-| `Backend/src/main.py` | Dimodifikasi | Perbaiki atexit handler (bug path traversal) + pastikan import benar |
+| `backend/src/controllers/analysis_controller.py` | Dimodifikasi | Tambah singleton `controller = AnalysisController()` di module level |
+| `backend/src/routes/analysis.py` | Dimodifikasi | Update import ke shared singleton + re-export `AnalysisController` untuk compat |
+| `backend/src/main.py` | Dimodifikasi | Perbaiki atexit handler (bug path traversal) + pastikan import benar |
 | `tests/backend/test_stage_c.py` | Baru | 45 test simulasi deployment (Tasks A–H) |
 
 **File Stage B yang juga masuk:**
-- `Backend/src/__init__.py` (validated di Stage B)
-- `Backend/src/services/analysis_queue_service.py` (shutdonw logic di Stage B)
-- `Backend/src/routes/health.py` (split endpoints di Stage B)
-- `Backend/gunicorn.conf.py` (baru di Stage B)
-- `Backend/pyproject.toml` (baru di Stage B)
+- `backend/src/__init__.py` (validated di Stage B)
+- `backend/src/services/analysis_queue_service.py` (shutdonw logic di Stage B)
+- `backend/src/routes/health.py` (split endpoints di Stage B)
+- `backend/gunicorn.conf.py` (baru di Stage B)
+- `backend/pyproject.toml` (baru di Stage B)
 - `tests/backend/test_stage_b.py` (baru di Stage B)
 
 ---

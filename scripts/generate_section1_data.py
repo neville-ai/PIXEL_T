@@ -26,7 +26,7 @@ from PIL import Image
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(PROJECT_ROOT / "Backend"))
+sys.path.insert(0, str(PROJECT_ROOT / "backend"))
 
 from ai.config.model_config import MODEL_CONFIG
 from ai.inference.domain_validator import DomainDecision
@@ -430,5 +430,4 @@ for g_fname in ["images (22).jpg", "images (23).jpg"]:
 print("\n" + "=" * 80)
 print("SELURUH DATA BAGIAN 1 BERHASIL DIHASILKAN!")
 print("=" * 80)
-
 

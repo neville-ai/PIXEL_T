@@ -44,39 +44,39 @@
 |---|---|---|
 | `backend_foreground.log`, `backend_foreground_err.log` | D, **dibersihkan** | Log runtime; gitignored |
 | `.pytest_cache/` | D, **dibersihkan** | Cache test |
-| `Frontend/dist/` | D, **dibersihkan**, lalu **dibuat ulang** oleh `npm run build` baseline | Hasil build, gitignored |
-| `Frontend/tsconfig.tsbuildinfo` | D, **dibersihkan**, lalu **dibuat ulang** oleh build | Cache build, gitignored |
+| `frontend/dist/` | D, **dibersihkan**, lalu **dibuat ulang** oleh `npm run build` baseline | Hasil build, gitignored |
+| `frontend/tsconfig.tsbuildinfo` | D, **dibersihkan**, lalu **dibuat ulang** oleh build | Cache build, gitignored |
 
 ### 2.2 Placeholder `.gitkeep`-only — 10 file
 
 | # | Path | Status |
 |---|---|---|
-| 1 | `Backend/src/models/.gitkeep` | Dihapus |
-| 2 | `Backend/src/schemas/.gitkeep` | Dihapus |
-| 3 | `Backend/src/utils/.gitkeep` | Dihapus |
+| 1 | `backend/src/models/.gitkeep` | Dihapus |
+| 2 | `backend/src/schemas/.gitkeep` | Dihapus |
+| 3 | `backend/src/utils/.gitkeep` | Dihapus |
 | 4 | `database/seed/.gitkeep` | Dihapus |
-| 5 | `Frontend/src/components/analysis/.gitkeep` | Dihapus |
-| 6 | `Frontend/src/components/history/.gitkeep` | Dihapus |
-| 7 | `Frontend/src/types/.gitkeep` | Dihapus |
-| 8 | `Frontend/src/utils/.gitkeep` | Dihapus |
+| 5 | `frontend/src/components/analysis/.gitkeep` | Dihapus |
+| 6 | `frontend/src/components/history/.gitkeep` | Dihapus |
+| 7 | `frontend/src/types/.gitkeep` | Dihapus |
+| 8 | `frontend/src/utils/.gitkeep` | Dihapus |
 | 9 | `scripts/deployment/.gitkeep` | Dihapus |
 | 10 | `scripts/setup/.gitkeep` | Dihapus |
 
-**Penting:** `Backend/ai/models/.gitkeep` **tidak** dihapus karena folder berisi checkpoint; `database/migrations/` tidak dihapus karena berisi migration.
+**Penting:** `backend/ai/models/.gitkeep` **tidak** dihapus karena folder berisi checkpoint; `database/migrations/` tidak dihapus karena berisi migration.
 
 ### 2.3 Perubahan kode/tooling yang sudah dilakukan
 
 | No | File | Perubahan | Status |
 |---|---|---|---|
-| 1 | `Frontend/src/utils/analysis.ts` | `fetchWithTimeout`, `UPLOAD_REQUEST_TIMEOUT_MS`, `DEFAULT_REQUEST_TIMEOUT_MS`, `REQUEST_TIMEOUT_ERROR_CODE`, `ApiRequestError` | Selesai |
-| 2 | `Frontend/src/utils/auth.ts` | Hapus `getCurrentUser` | Selesai |
-| 3 | `Backend/src/core/config.py` | `LLM_VALIDATION_TIMEOUT_S=30.0` | Selesai |
-| 4 | `Backend/src/services/llm_image_validator.py` | Gemini JSON/schema/thinking/token/timeout/retry | Selesai |
-| 5 | `Backend/src/services/analysis_service.py` | Fallback timeout konsisten 30.0 | Selesai |
-| 6 | `Backend/requirements.txt` | `google-genai>=3.0.0,<3.1.0` | Selesai |
-| 7 | `tests/Backend/test_llm_image_validator.py` | Tes timeout/config + baru | Selesai |
+| 1 | `frontend/src/utils/analysis.ts` | `fetchWithTimeout`, `UPLOAD_REQUEST_TIMEOUT_MS`, `DEFAULT_REQUEST_TIMEOUT_MS`, `REQUEST_TIMEOUT_ERROR_CODE`, `ApiRequestError` | Selesai |
+| 2 | `frontend/src/utils/auth.ts` | Hapus `getCurrentUser` | Selesai |
+| 3 | `backend/src/core/config.py` | `LLM_VALIDATION_TIMEOUT_S=30.0` | Selesai |
+| 4 | `backend/src/services/llm_image_validator.py` | Gemini JSON/schema/thinking/token/timeout/retry | Selesai |
+| 5 | `backend/src/services/analysis_service.py` | Fallback timeout konsisten 30.0 | Selesai |
+| 6 | `backend/requirements.txt` | `google-genai>=3.0.0,<3.1.0` | Selesai |
+| 7 | `tests/backend/test_llm_image_validator.py` | Tes timeout/config + baru | Selesai |
 | 8 | `README.md` | Panduan instalasi/arsitektur | Selesai |
-| 9 | `Backend/.env.example`, `Frontend/.env.example` | Template Backend/frontend baru | Selesai |
+| 9 | `backend/.env.example`, `frontend/.env.example` | Template backend/frontend baru | Selesai |
 
 ---
 
@@ -84,31 +84,31 @@
 
 ### 3.1 Placeholder `.gitkeep` tersisa
 
-Pada snapshot 11 November 2026, masih ada 22 file `.gitkeep` (di luar `Frontend/node_modules`) yang tersisa:
+Pada snapshot 11 November 2026, masih ada 22 file `.gitkeep` (di luar `frontend/node_modules`) yang tersisa:
 
 ```text
-Backend/ai/config/.gitkeep
-Backend/ai/inference/.gitkeep
-Backend/ai/models/.gitkeep
-Backend/src/controllers/.gitkeep
-Backend/src/core/.gitkeep
-Backend/src/repositories/.gitkeep
-Backend/src/routes/.gitkeep
-Backend/src/services/.gitkeep
+backend/ai/config/.gitkeep
+backend/ai/inference/.gitkeep
+backend/ai/models/.gitkeep
+backend/src/controllers/.gitkeep
+backend/src/core/.gitkeep
+backend/src/repositories/.gitkeep
+backend/src/routes/.gitkeep
+backend/src/services/.gitkeep
 database/migrations/.gitkeep
-Frontend/src/assets/.gitkeep
-Frontend/src/components/layout/.gitkeep
-Frontend/src/components/ui/.gitkeep
-Frontend/src/hooks/.gitkeep
-Frontend/src/pages/analysis/.gitkeep
-Frontend/src/pages/auth/.gitkeep
-Frontend/src/pages/dashboard/.gitkeep
-Frontend/src/pages/history/.gitkeep
-Frontend/src/routes/.gitkeep
-Frontend/src/utils/.gitkeep
+frontend/src/assets/.gitkeep
+frontend/src/components/layout/.gitkeep
+frontend/src/components/ui/.gitkeep
+frontend/src/hooks/.gitkeep
+frontend/src/pages/analysis/.gitkeep
+frontend/src/pages/auth/.gitkeep
+frontend/src/pages/dashboard/.gitkeep
+frontend/src/pages/history/.gitkeep
+frontend/src/routes/.gitkeep
+frontend/src/utils/.gitkeep
 tests/ai/.gitkeep
-tests/Backend/.gitkeep
-tests/Frontend/.gitkeep
+tests/backend/.gitkeep
+tests/frontend/.gitkeep
 ```
 
 **Interpretasi:** sebagian harus dipertahankan (mis. `ai/models`, `database/migrations`, folder test yang masih dipakai), sebagian mungkin redundan karena folder berisi source nyata. Pemetaan per-folder ini masih perlu review bukti sebelum penghapusan.
@@ -155,17 +155,17 @@ tests/Frontend/.gitkeep
 
 | Path | Alasan |
 |---|---|
-| `.env` Backend/frontend | Secret; gitignored |
-| `.env.example` root/Backend/frontend | Template; root harus dipertahankan |
+| `.env` backend/frontend | Secret; gitignored |
+| `.env.example` root/backend/frontend | Template; root harus dipertahankan |
 | `.gitignore` | Harus diperbarui secara eksplisit bila archive dilakukan |
-| `Backend/requirements.txt` | Dependency |
-| `Frontend/package-lock.json` | Reproducibility |
-| `Backend/ai/models/PIXEL-T_..._best.pth` | Checkpoint |
+| `backend/requirements.txt` | Dependency |
+| `frontend/package-lock.json` | Reproducibility |
+| `backend/ai/models/PIXEL-T_..._best.pth` | Checkpoint |
 | `database/migrations/001–008.sql` | Schema |
 | `research/`, `calibration_data/`, `references/` | Penelitian |
 | `LUCIT-master/` | Referensi read-only |
-| `Backend/.env`, `Frontend/.env` | Secret lokal |
-| `Backend/set_admin_role.py` | Utilitas operasional |
+| `backend/.env`, `frontend/.env` | Secret lokal |
+| `backend/set_admin_role.py` | Utilitas operasional |
 
 ---
 

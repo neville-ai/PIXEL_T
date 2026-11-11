@@ -17,7 +17,7 @@
 | E — API/DB/Storage/Queue Regression | ✅ 6/6 test lulus | Status flow, error codes, queue capacity, FIFO, worker recovery |
 | F — Model Behavior Regression | ✅ SKIP (terbatas) | Lihat §14 keterbatasan |
 | G — Full Test & Static Verification | ✅ PASS | 269 passed, 1 skipped; compileall exit 0 |
-| H — Integrity Verification | ✅ PASS | Checkpoint SHA-256 identik; Backend/ai/ tidak berubah |
+| H — Integrity Verification | ✅ PASS | Checkpoint SHA-256 identik; backend/ai/ tidak berubah |
 | I — Final Report | ✅ Dokumen ini | |
 
 ---
@@ -27,12 +27,12 @@
 ### 2.1 Service yang Terekstrak (Tahap 1–3)
 | File | Tanggung Jawab |
 |------|---------------|
-| `Backend/src/services/analysis_progress_service.py` | Reporting progress ke DB (throttled) |
-| `Backend/src/services/analysis_queue_service.py` | In-memory FIFO queue (capacity 4) |
-| `Backend/src/services/analysis_pipeline_service.py` | Eksekusi pipeline + artifact upload + persistence |
-| `Backend/src/services/image_validation_service.py` | Validasi teknis, heuristic domain, LLM gate |
-| `Backend/src/services/storage_service.py` | Upload/delete/signed URL Supabase Storage |
-| `Backend/src/services/analysis_service.py` | Orkestrasi: create/get/list/delete + queue orchestration |
+| `backend/src/services/analysis_progress_service.py` | Reporting progress ke DB (throttled) |
+| `backend/src/services/analysis_queue_service.py` | In-memory FIFO queue (capacity 4) |
+| `backend/src/services/analysis_pipeline_service.py` | Eksekusi pipeline + artifact upload + persistence |
+| `backend/src/services/image_validation_service.py` | Validasi teknis, heuristic domain, LLM gate |
+| `backend/src/services/storage_service.py` | Upload/delete/signed URL Supabase Storage |
+| `backend/src/services/analysis_service.py` | Orkestrasi: create/get/list/delete + queue orchestration |
 
 ### 2.2 Dependency Injection & Backward Compatibility
 - Semua service diimpor langsung oleh `analysis_service` via `from src.services.* import`.
@@ -152,7 +152,7 @@ Ketiga jalur tetap aktif dan independen sesuai keputusan Tahap 7.
 ## 10. Hasil Compileall
 
 ```
-.\.venv\Scripts\python.exe -m compileall Backend/src Backend/ai tests -q
+.\.venv\Scripts\python.exe -m compileall backend/src backend/ai tests -q
 EXIT=0
 ```
 
@@ -166,7 +166,7 @@ Tidak ada syntax error atau compile error.
 |-----|-------|--------|
 | SHA-256 | `46521AE90D12F57F77A7B9921881910B41071DBBB1EFF4D2172A2C437564c581` | ✅ Identik |
 | Ukuran | 135644553 bytes | ✅ Identik |
-| Perubahan source `Backend/ai/*.py` | Tidak ada (hanya `__pycache__`) | ✅ |
+| Perubahan source `backend/ai/*.py` | Tidak ada (hanya `__pycache__`) | ✅ |
 
 ---
 
@@ -176,8 +176,8 @@ Tidak ada syntax error atau compile error.
 - `tests/backend/test_integration_lifecycle.py` — 22 test integrasi (Stage B–E)
 
 **Tidak ada perubahan source production:**
-- `Backend/src/**/*.py` — TIDAK BERUBAH
-- `Backend/ai/**/*.py` — TIDAK BERUBAH
+- `backend/src/**/*.py` — TIDAK BERUBAH
+- `backend/ai/**/*.py` — TIDAK BERUBAH
 
 ---
 
@@ -215,8 +215,8 @@ Tidak ada syntax error atau compile error.
 
 - [x] Tidak ada commit
 - [x] Tidak ada push
-- [x] Tidak ada perubahan `Backend/src/**/*.py`
-- [x] Tidak ada perubahan `Backend/ai/**/*.py`
+- [x] Tidak ada perubahan `backend/src/**/*.py`
+- [x] Tidak ada perubahan `backend/ai/**/*.py`
 - [x] Tidak ada perubahan kontrak API
 - [x] Tidak ada perubahan skema database
 - [x] 269 passed, 1 skipped (baseline 247 + 22 baru)
