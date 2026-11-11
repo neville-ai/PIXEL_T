@@ -42,51 +42,49 @@ interface Stats {
 
 // --- API helpers ---
 
-async function fetchAdminDoctors(token: string, status?: string): Promise<{ success: boolean; data?: DoctorItem[] }> {
-  const params = status ? `?status=${status}` : '';
-  const res = await fetch(`${API_BASE_URL}/admin/doctors${params}`, {
-    headers: { Authorization: `Bearer ${token}` },
+async function adminRequest<T>(
+  token: string,
+  path: string,
+  init?: RequestInit,
+): Promise<T> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      ...init?.headers,
+      Authorization: `Bearer ${token}`,
+    },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
+}
+
+async function fetchAdminDoctors(token: string, status?: string): Promise<{ success: boolean; data?: DoctorItem[] }> {
+  const params = status ? `?status=${status}` : '';
+  return adminRequest(token, `/admin/doctors${params}`);
 }
 
 async function fetchAdminStats(token: string): Promise<{ success: boolean; data?: Stats }> {
-  const res = await fetch(`${API_BASE_URL}/admin/doctors/stats`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  return adminRequest(token, '/admin/doctors/stats');
 }
 
 async function fetchAdminDoctorDetail(token: string, doctorId: string): Promise<{ success: boolean; data?: DoctorItem }> {
-  const res = await fetch(`${API_BASE_URL}/admin/doctors/${doctorId}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  return adminRequest(token, `/admin/doctors/${doctorId}`);
 }
 
 async function approveDoctor(token: string, doctorId: string): Promise<{ success: boolean }> {
-  const res = await fetch(`${API_BASE_URL}/admin/doctors/${doctorId}/approve`, {
+  return adminRequest(token, `/admin/doctors/${doctorId}/approve`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
 }
 
 async function rejectDoctor(token: string, doctorId: string, reason?: string): Promise<{ success: boolean }> {
-  const res = await fetch(`${API_BASE_URL}/admin/doctors/${doctorId}/reject`, {
+  return adminRequest(token, `/admin/doctors/${doctorId}/reject`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
     body: reason ? JSON.stringify({ reason }) : undefined,
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
 }
 
 // --- Error message mapping ---
