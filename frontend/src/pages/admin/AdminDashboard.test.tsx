@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+﻿import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AdminDashboard } from './index';
@@ -28,20 +28,20 @@ function mockAuthContext(overrides: Record<string, unknown> = {}) {
 }
 
 describe('AdminDashboard', () => {
-  let originalFetch: typeof global.fetch;
+  let originalFetch: typeof globalThis.fetch;
 
   beforeEach(() => {
-    originalFetch = global.fetch;
+    originalFetch = globalThis.fetch;
   });
 
   afterEach(() => {
-    global.fetch = originalFetch;
+    globalThis.fetch = originalFetch;
     cleanup();
     vi.restoreAllMocks();
   });
 
   function setupFetchMocks(doctorData: Array<{ account_status: string }> = []) {
-    global.fetch = vi.fn().mockImplementation(async (url: string | URL | Request) => {
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string | URL | Request) => {
       const urlString = typeof url === 'string' ? url : (url as Request).url;
       if (urlString.includes('/doctors/stats')) {
         return {
@@ -64,7 +64,7 @@ describe('AdminDashboard', () => {
         } as Response;
       }
       return { ok: false, json: async () => ({}) } as Response;
-    }) as unknown as typeof global.fetch;
+    }) as unknown as typeof globalThis.fetch;
   }
 
   it('renders the page title', async () => {
@@ -158,7 +158,7 @@ describe('AdminDashboard', () => {
 
     // Set up fetch mock first, then spy on it
     setupFetchMocks([mockDoctor]);
-    const fetchSpy = vi.spyOn(global, 'fetch');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
     mockAuthContext();
     render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
 
@@ -207,7 +207,7 @@ describe('AdminDashboard', () => {
 
   it('shows error state when the API returns a non-ok response', async () => {
     mockAuthContext();
-    global.fetch = vi.fn().mockImplementation(async () => {
+    globalThis.fetch = vi.fn().mockImplementation(async () => {
       return { ok: false, status: 500, json: async () => ({}) } as Response;
     });
     render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
@@ -216,7 +216,7 @@ describe('AdminDashboard', () => {
       expect(screen.queryByText('Memuat Data')).toBeNull();
     });
 
-    // Error state should be visible — both loadDoctors and loadStats catch and set errors
+    // Error state should be visible â€” both loadDoctors and loadStats catch and set errors
     expect(screen.getByText(/Gagal memuat data pendaftaran dokter/i)).toBeTruthy();
   });
 
@@ -255,7 +255,7 @@ describe('AdminDashboard', () => {
       created_at: '2026-01-15T10:00:00Z',
     };
 
-    const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (url: string | URL | Request) => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url: string | URL | Request) => {
       const urlString = typeof url === 'string' ? url : (url as Request).url;
       if (urlString.includes('/approve')) {
         return { ok: false, status: 500, json: async () => ({}) } as Response;
@@ -282,7 +282,7 @@ describe('AdminDashboard', () => {
       expect(screen.getByText(/Gagal menyetujui dokter/i)).toBeTruthy();
     });
 
-    // Aksi gagal tidak boleh mengosongkan tabel — data dokter tetap terlihat.
+    // Aksi gagal tidak boleh mengosongkan tabel â€” data dokter tetap terlihat.
     expect(screen.queryAllByText('Dr. Test').length).toBeGreaterThanOrEqual(1);
     fetchSpy.mockRestore();
   });
@@ -299,7 +299,7 @@ describe('AdminDashboard', () => {
       created_at: '2026-01-15T10:00:00Z',
     };
 
-    const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (url: string | URL | Request) => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url: string | URL | Request) => {
       const urlString = typeof url === 'string' ? url : (url as Request).url;
       if (urlString.includes('/reject')) {
         return {
@@ -370,7 +370,7 @@ describe('AdminDashboard', () => {
       created_at: '2026-01-15T10:00:00Z',
     };
 
-    global.fetch = vi.fn().mockImplementation(async (url: string | URL | Request) => {
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string | URL | Request) => {
       const urlString = typeof url === 'string' ? url : (url as Request).url;
       if (urlString.includes('/doctors/stats')) {
         return { ok: false, status: 500, json: async () => ({}) } as Response;
@@ -379,7 +379,7 @@ describe('AdminDashboard', () => {
         return { ok: true, json: async () => ({ success: true, data: [mockDoctor] }) } as Response;
       }
       return { ok: false, json: async () => ({}) } as Response;
-    }) as unknown as typeof global.fetch;
+    }) as unknown as typeof globalThis.fetch;
 
     mockAuthContext();
     render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
@@ -405,7 +405,7 @@ describe('AdminDashboard', () => {
     };
 
     setupFetchMocks([mockDoctor]);
-    const fetchSpy = vi.spyOn(global, 'fetch');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
     mockAuthContext();
     render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
 
@@ -431,7 +431,7 @@ describe('AdminDashboard', () => {
       );
     });
 
-    // Statistik tidak bergantung pada filter — tidak perlu request ulang.
+    // Statistik tidak bergantung pada filter â€” tidak perlu request ulang.
     expect(statsCallCount()).toBe(before);
     fetchSpy.mockRestore();
   });
@@ -464,7 +464,7 @@ describe('AdminDashboard', () => {
       }
       return { ok: false, json: async () => ({}) } as Response;
     });
-    global.fetch = fetchSpy as unknown as typeof global.fetch;
+    globalThis.fetch = fetchSpy as unknown as typeof globalThis.fetch;
 
     mockAuthContext();
     render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
@@ -510,7 +510,7 @@ describe('AdminDashboard', () => {
       created_at: '2026-01-16T10:00:00Z',
     };
 
-    const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (url: string | URL | Request) => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url: string | URL | Request) => {
       const urlString = typeof url === 'string' ? url : (url as Request).url;
       if (urlString.includes('/doctors/stats')) {
         return {
@@ -575,7 +575,7 @@ describe('AdminDashboard', () => {
       created_at: '2026-01-16T10:00:00Z',
     };
 
-    const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (url: string | URL | Request) => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url: string | URL | Request) => {
       const urlString = typeof url === 'string' ? url : (url as Request).url;
       if (urlString.includes('/doctors/stats')) {
         return {
@@ -638,7 +638,7 @@ describe('AdminDashboard', () => {
       created_at: '2026-01-16T10:00:00Z',
     };
 
-    const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (url: string | URL | Request) => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url: string | URL | Request) => {
       const urlString = typeof url === 'string' ? url : (url as Request).url;
       if (urlString.includes('/doctors/stats')) {
         return { ok: true, json: async () => ({ success: true, data: { total: 2, pending: 2, approved: 0, rejected: 0 } }) } as Response;
@@ -688,3 +688,5 @@ describe('AdminDashboard', () => {
     fetchSpy.mockRestore();
   });
 });
+
+
