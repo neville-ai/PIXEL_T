@@ -39,11 +39,19 @@ htmlcov/
 *.ckpt
 *.onnx
 *.safetensors
-ai/models/*
-!ai/models/.gitkeep
+backend/ai/models/*
+!backend/ai/models/.gitkeep
 
 # Runtime / temporary files
 *.log
 tmp/
 temp/
 scratch/
+
+calibration_data/
+references/
+scripts/output/
+LUCIT-master/
+*.log
+.freebuff/
+.env

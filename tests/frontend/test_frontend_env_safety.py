@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 FRONTEND_SRC = ROOT_DIR / "frontend" / "src"
-BACKEND_APP = ROOT_DIR / "backend" / "app"
+BACKEND_APP = ROOT_DIR / "backend" / "src"
 ENV_EXAMPLE = ROOT_DIR / ".env.example"
 
 SOURCE_EXTENSIONS = ('.ts', '.tsx', '.js', '.jsx', '.html', '.css', '.py', '.json')

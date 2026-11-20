@@ -126,7 +126,7 @@ Relasi `<<extend>>` menggambarkan perilaku yang bersifat **opsional** dan hanya 
 
 ## 9. Matriks Keterlacakan (*Traceability Matrix*)
 
-| Use Case | Berkas Frontend | Berkas Backend/AI | Endpoint / Fungsi Utama |
+| Use Case | Berkas Frontend | Berkas backend/AI | Endpoint / Fungsi Utama |
 |----------|----------------|-------------------|-------------------------|
 | Sign Up | `Register.tsx`, `AuthContext.tsx` | Supabase Auth | `signUp()`, `supabase.auth.signUp()` |
 | Sign In | `Login.tsx`, `AuthContext.tsx` | Supabase Auth | `signIn()`, `supabase.auth.signInWithPassword()` |

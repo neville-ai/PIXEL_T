@@ -3,18 +3,18 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, type InitialEntry } from 'react-router-dom';
 import { Login } from './Login';
 import { useAuth } from '@/context/AuthContext';
-import { resetPasswordUser } from '@/services/auth';
+import { resetPasswordUser } from '@/utils/auth';
 import {
   noteOpeningUnmount,
   OPENING_SESSION_STORAGE_KEY,
   REMEMBERED_EMAIL_STORAGE_KEY,
-} from '@/lib/openingTimeline';
+} from '@/utils/openingTimeline';
 
 vi.mock('@/context/AuthContext', () => ({
   useAuth: vi.fn(),
 }));
 
-vi.mock('@/services/auth', () => ({
+vi.mock('@/utils/auth', () => ({
   resetPasswordUser: vi.fn(),
 }));
 
@@ -433,7 +433,7 @@ describe('Login — role mismatch error handling', () => {
   it('menolak login Admin ketika user sebenarnya adalah dokter', async () => {
     // signIn returns a mismatch error
     signInMock.mockResolvedValue({
-      error: 'Jenis akun tidak sesuai dengan hak akses akun Anda. Silakan pilih jenis akun yang benar.',
+      error: 'Jenis akun yang dipilih tidak sesuai dengan akun ini. Silakan pilih jenis akun yang benar.',
     });
     renderLogin();
 
@@ -446,15 +446,17 @@ describe('Login — role mismatch error handling', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(
-      'Jenis akun tidak sesuai dengan hak akses akun Anda. Silakan pilih jenis akun yang benar.'
+      'Jenis akun yang dipilih tidak sesuai dengan akun ini. Silakan pilih jenis akun yang benar.'
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome Back' })).toBeTruthy();
+    expect(screen.queryByText('Admin Dashboard')).toBeNull();
+    expect(screen.queryByText('Dashboard Page')).toBeNull();
   });
 
   it('menolak login Dokter ketika user sebenarnya adalah admin', async () => {
     // signIn returns a mismatch error
     signInMock.mockResolvedValue({
-      error: 'Jenis akun tidak sesuai dengan hak akses akun Anda. Silakan pilih jenis akun yang benar.',
+      error: 'Jenis akun yang dipilih tidak sesuai dengan akun ini. Silakan pilih jenis akun yang benar.',
     });
     renderLogin();
 
@@ -462,8 +464,11 @@ describe('Login — role mismatch error handling', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(
-      'Jenis akun tidak sesuai dengan hak akses akun Anda. Silakan pilih jenis akun yang benar.'
+      'Jenis akun yang dipilih tidak sesuai dengan akun ini. Silakan pilih jenis akun yang benar.'
     );
+    expect(screen.getByRole('heading', { level: 1, name: 'Welcome Back' })).toBeTruthy();
+    expect(screen.queryByText('Admin Dashboard')).toBeNull();
+    expect(screen.queryByText('Dashboard Page')).toBeNull();
   });
 
   it('admin yang memilih Admin berhasil login dan diarahkan ke /admin', async () => {

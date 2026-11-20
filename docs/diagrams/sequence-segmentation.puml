@@ -41,7 +41,7 @@ skinparam sequence {
 }
 
 actor "Pengguna" as User
-participant "Frontend\n(NewAnalysis / AnalysisResult)" as Frontend
+participant "frontend\n(NewAnalysis / AnalysisResult)" as Frontend
 participant "Supabase Auth" as SupabaseAuth
 participant "Flask API\n(/api/analysis/{id})" as Flask
 participant "AnalysisService" as AnalysisService
