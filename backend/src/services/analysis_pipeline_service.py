@@ -97,6 +97,7 @@ class AnalysisPipelineService:
         total_units_provider: Callable[[], int],
         is_cancelled: Optional[Callable[[], bool]] = None,
         write_gate: Optional[Callable[[Callable[[], Any]], bool]] = None,
+        domain_accepted: bool = False,
     ) -> None:
         """Run the pipeline and persist results for one accepted analysis.
 
@@ -113,6 +114,10 @@ class AnalysisPipelineService:
           a zero-argument write callable and returns True when the write ran,
           False when a concurrent deletion refused it. All artifact uploads,
           progress writes, and completed/failed updates go through the gate.
+        - ``domain_accepted``: whether the input already passed the full
+          two-layer upload validation (heuristic + LLM). Forwarded to the
+          pipeline runner so a heuristic-UNCERTAIN image rescued by the LLM
+          gate is not rejected a second time inside the AI pipeline.
         """
         def _check_cancelled() -> None:
             if is_cancelled is not None and is_cancelled():
@@ -157,6 +162,7 @@ class AnalysisPipelineService:
                 on_phase=progress.on_phase,
                 on_pass=progress.on_pass,
                 analysis_id=analysis_id,
+                domain_accepted=domain_accepted,
             )
             pipeline_dur = time.perf_counter() - pipeline_start
             logger.info(f"[TIMING] analysis_id={analysis_id} stage=pipeline_ai duration_ms={pipeline_dur * 1000:.1f}")

@@ -266,8 +266,9 @@ def test_llm_reject_and_error_unchanged():
 
 
 def test_create_analysis_llm_reject_blocks_upload_and_enqueue():
+    """Eskalasi ke Gemini saat Layer 1 UNCERTAIN: jika Gemini REJECT, blokir upload & enqueue."""
     service, mock_repo, mock_storage, mock_queue = make_service(
-        DomainDecision.ACCEPT, enforce_domain=True, enforce_llm=True, llm_decision="REJECT"
+        DomainDecision.UNCERTAIN, enforce_domain=True, enforce_llm=True, llm_decision="REJECT"
     )
     file_obj = DummyFileStorage(create_dummy_image_bytes(), "scope.jpg", "image/jpeg")
 
@@ -301,9 +302,10 @@ def test_domain_path_1_upload_reject_blocks_everything():
     mock_queue.try_enqueue.assert_not_called()
 
 
-def test_domain_path_1_upload_uncertain_blocks_everything():
+def test_domain_path_1_upload_uncertain_blocks_when_llm_disabled():
+    """Jika heuristik UNCERTAIN dan LLM validasi dinonaktifkan, blokir analisis (fail-closed)."""
     service, mock_repo, mock_storage, mock_queue = make_service(
-        DomainDecision.UNCERTAIN, enforce_domain=True, enforce_llm=True, llm_decision="PASS"
+        DomainDecision.UNCERTAIN, enforce_domain=True, enforce_llm=False, llm_decision="PASS"
     )
     file_obj = DummyFileStorage(create_dummy_image_bytes(), "scope.jpg", "image/jpeg")
 
@@ -313,6 +315,20 @@ def test_domain_path_1_upload_uncertain_blocks_everything():
     mock_storage.upload_file.assert_not_called()
     mock_repo.create.assert_not_called()
     mock_queue.try_enqueue.assert_not_called()
+
+
+def test_domain_path_1_upload_uncertain_escalates_and_proceeds_on_llm_pass():
+    """Jika heuristik UNCERTAIN dan LLM PASS, citra diselamatkan dan proses dilanjutkan."""
+    service, mock_repo, mock_storage, mock_queue = make_service(
+        DomainDecision.UNCERTAIN, enforce_domain=True, enforce_llm=True, llm_decision="PASS"
+    )
+    file_obj = DummyFileStorage(create_dummy_image_bytes(), "scope.jpg", "image/jpeg")
+    result = service.create_analysis(file_obj, user_id="test-user")
+
+    assert result["status"] == "processing"
+    mock_storage.upload_file.assert_called_once()
+    mock_repo.create.assert_called_once()
+    mock_queue.try_enqueue.assert_called_once()
 
 
 def test_domain_path_1_disabled_skips_domain_and_proceeds():

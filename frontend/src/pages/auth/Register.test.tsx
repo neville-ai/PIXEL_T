@@ -229,6 +229,57 @@ describe('Register Page — Design & Structure', () => {
       'Alamat email sudah terdaftar. Silakan masuk atau gunakan alamat email lain.'
     );
   });
+
+  it('prevents double submission when form is submitted multiple times rapidly', async () => {
+    let resolveSignUp: (value: { message: string }) => void;
+    const pendingPromise = new Promise<{ message: string }>((resolve) => {
+      resolveSignUp = resolve;
+    });
+    signUpMock.mockReturnValue(pendingPromise);
+
+    renderRegister();
+
+    fireEvent.change(screen.getByLabelText('Nama Lengkap'), { target: { value: 'dr. Budi' } });
+    fireEvent.change(screen.getByLabelText('Email Pengguna'), { target: { value: 'budi@hospital.org' } });
+    fireEvent.change(screen.getByLabelText('NAMA RUMAH SAKIT'), { target: { value: 'RSUP Persahabatan' } });
+    fireEvent.change(screen.getByLabelText('BIDANG KEAHLIAN DOKTER'), { target: { value: 'Pulmonologi' } });
+    fireEvent.change(screen.getByLabelText('Kata Sandi'), { target: { value: 'Password123' } });
+    fireEvent.change(screen.getByLabelText('Konfirmasi Kata Sandi'), { target: { value: 'Password123' } });
+
+    const form = screen.getByRole('button', { name: 'Daftar' }).closest('form')!;
+
+    // Rapid successive submissions (simulating fast double-click or enter key)
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    // Exactly one call must be made
+    expect(signUpMock).toHaveBeenCalledTimes(1);
+
+    // Resolve the promise
+    resolveSignUp!({ message: 'Pendaftaran akun PIXEL-T Anda telah diproses.' });
+    await screen.findByRole('heading', { level: 1, name: 'Registrasi Berhasil' });
+  });
+
+  it('displays specific email rate limit error when quota is exceeded', async () => {
+    signUpMock.mockResolvedValueOnce({
+      error: 'Batas pengiriman email pendaftaran telah tercapai (kuota email server penuh). Silakan tunggu hingga 1 jam sebelum mencoba kembali, atau hubungi administrator.',
+    });
+
+    renderRegister();
+
+    fireEvent.change(screen.getByLabelText('Nama Lengkap'), { target: { value: 'dr. Memet' } });
+    fireEvent.change(screen.getByLabelText('Email Pengguna'), { target: { value: 'kharisyeah58@gmail.com' } });
+    fireEvent.change(screen.getByLabelText('NAMA RUMAH SAKIT'), { target: { value: 'RSUD MEMET' } });
+    fireEvent.change(screen.getByLabelText('BIDANG KEAHLIAN DOKTER'), { target: { value: 'MEMETOLOGI' } });
+    fireEvent.change(screen.getByLabelText('Kata Sandi'), { target: { value: 'memetmemet' } });
+    fireEvent.change(screen.getByLabelText('Konfirmasi Kata Sandi'), { target: { value: 'memetmemet' } });
+
+    fireEvent.submit(screen.getByRole('button', { name: 'Daftar' }).closest('form')!);
+
+    const alertBanner = await screen.findByRole('alert');
+    expect(alertBanner.textContent).toContain('Batas pengiriman email pendaftaran telah tercapai');
+  });
 });
 
 describe('Register Page — Show/Hide Password', () => {

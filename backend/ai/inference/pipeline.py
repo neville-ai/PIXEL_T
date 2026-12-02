@@ -107,6 +107,7 @@ def run_pipeline(
     *,
     analysis_id: str = "",
     validate_domain: bool = True,
+    domain_accepted: bool = False,
 ) -> PipelineResult:
     """Run segmentation, final-mask measurements, overlays, and Grad-CAM.
 
@@ -116,6 +117,13 @@ def run_pipeline(
     ``UNCERTAIN`` raise immediately, so this boundary cannot be bypassed even by
     a direct caller (the ``validate_domain`` parameter is retained for signature
     compatibility but no longer disables the gate).
+
+    ``domain_accepted`` (default ``False``) records that the input was already
+    accepted by the full two-layer upload validation (heuristic plus the
+    secondary LLM semantic gate). When ``True``, a heuristic ``UNCERTAIN``
+    verdict is treated as accepted upstream instead of raising; a heuristic
+    ``REJECT`` is still enforced and raises. Default ``False`` keeps the
+    historical strict heuristic gate for direct callers and model-boundary use.
 
     ``on_phase`` and ``on_pass`` are optional, purely observational progress
     callbacks. ``on_phase`` fires once after each named phase completes;
@@ -132,7 +140,11 @@ def run_pipeline(
         with Image.open(io.BytesIO(original_bytes)) as decoded:
             original = decoded.convert("RGB")
         val_result = ColonoscopyDomainValidator().validate_image(original)
-        if val_result.decision != DomainDecision.ACCEPT:
+        if val_result.decision == DomainDecision.REJECT:
+            raise ValueError(
+                f"Domain validation failed ({val_result.decision.value}): {val_result.message}"
+            )
+        if val_result.decision == DomainDecision.UNCERTAIN and not domain_accepted:
             raise ValueError(
                 f"Domain validation failed ({val_result.decision.value}): {val_result.message}"
             )

@@ -131,7 +131,7 @@ export async function fetchDoctorProfile(user: User): Promise<DoctorProfileData>
     yearsExperience: metadataProfile.yearsExperience,
     practiceAddress: metadataProfile.practiceAddress,
     strNumber: metadataProfile.strNumber,
-    isVerified: metadataProfile.isVerified ?? false,
+    isVerified: false,
     bio: metadataProfile.bio,
     education: metadataProfile.education || [],
     experience: metadataProfile.experience || [],
@@ -203,7 +203,12 @@ export function validateProfileData(data: DoctorProfileData): { isValid: boolean
  */
 const AVATAR_BUCKET = 'profile-avatars';
 const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-const ALLOWED_AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const AVATAR_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+const ALLOWED_AVATAR_MIME_TYPES = Object.keys(AVATAR_EXTENSIONS);
 
 function sanitizePathPart(part: string): string {
   return part.replace(/[^\w\-_.~]/g, '').slice(0, 128);
@@ -222,7 +227,7 @@ export async function uploadAvatar(
   if (file.size > MAX_AVATAR_SIZE_BYTES) {
     return { url: '', error: 'Ukuran file melebihi batas 5 MB.' };
   }
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
+  const ext = AVATAR_EXTENSIONS[file.type];
   // UUIDs contain only [a-f0-9-] which passes the safe-char filter unchanged.
   // Sanitizing prevents path-traversal characters like / \ space etc.
   const safeUserId = sanitizePathPart(user.id);
@@ -257,11 +262,14 @@ export async function deleteAvatar(user: User): Promise<{ success: boolean; erro
   if (!isSupabaseConfigured) return { success: false, error: 'Supabase belum dikonfigurasi.' };
   const safeId = sanitizePathPart(user.id);
   try {
-    await supabase.storage.from(AVATAR_BUCKET).remove([
+    const { error } = await supabase.storage.from(AVATAR_BUCKET).remove([
       `${safeId}/profile.jpg`,
       `${safeId}/profile.png`,
       `${safeId}/profile.webp`,
     ]);
+    if (error) {
+      return { success: false, error: error.message };
+    }
     return { success: true };
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : 'Deletion failed.' };
@@ -332,7 +340,6 @@ export async function saveDoctorProfile(
       years_experience: sanitized.yearsExperience ?? null,
       practice_address: sanitized.practiceAddress ?? null,
       str_number: sanitized.strNumber ?? null,
-      is_verified: sanitized.isVerified ?? false,
       bio: sanitized.bio ?? null,
       education: sanitized.education,
       experience: sanitized.experience,
@@ -356,10 +363,12 @@ export async function saveDoctorProfile(
 
   // 2. Synchronize with Supabase Auth metadata for seamless cross-session persistence
   try {
+    const metadataProfile = { ...sanitized };
+    delete metadataProfile.isVerified;
     const { error: authError } = await supabase.auth.updateUser({
       data: {
         full_name: sanitized.fullName,
-        doctor_profile: sanitized,
+        doctor_profile: metadataProfile,
       },
     });
 

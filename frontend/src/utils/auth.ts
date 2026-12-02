@@ -79,8 +79,37 @@ export function formatAuthError(error: unknown): string {
     return 'Format alamat email tidak valid. Periksa kembali alamat email Anda.';
   }
   if (
+    lower.includes('for security purposes') ||
+    lower.includes('only request this after')
+  ) {
+    const match = message.match(/after\s+(\d+)\s+seconds/i);
+    if (match) {
+      return `Untuk alasan keamanan, silakan tunggu ${match[1]} detik sebelum mencoba kembali.`;
+    }
+    return 'Untuk alasan keamanan, silakan tunggu beberapa saat sebelum mencoba kembali.';
+  }
+  if (
     code === 'over_email_send_rate_limit' ||
+    lower.includes('email rate limit') ||
+    lower.includes('over_email_send_rate_limit')
+  ) {
+    return 'Batas pengiriman email pendaftaran telah tercapai (kuota email server penuh). Silakan tunggu hingga 1 jam sebelum mencoba kembali, atau hubungi administrator.';
+  }
+  if (
     code === 'over_request_rate_limit' ||
+    lower.includes('request rate limit') ||
+    lower.includes('over_request_rate_limit')
+  ) {
+    return 'Terlalu banyak permintaan dalam waktu singkat. Silakan tunggu beberapa saat lalu coba lagi.';
+  }
+  if (
+    code === 'over_sms_send_rate_limit' ||
+    lower.includes('sms rate limit') ||
+    lower.includes('over_sms_send_rate_limit')
+  ) {
+    return 'Batas pengiriman SMS telah tercapai. Silakan coba beberapa saat lagi.';
+  }
+  if (
     status === 429 ||
     lower.includes('rate limit') ||
     lower.includes('too many requests')
@@ -93,6 +122,14 @@ export function formatAuthError(error: unknown): string {
     lower.includes('signup is disabled')
   ) {
     return 'Pendaftaran akun baru sedang tidak tersedia. Silakan hubungi administrator.';
+  }
+  if (
+    status >= 500 ||
+    code === 'unexpected_failure' ||
+    lower.includes('database error') ||
+    lower.includes('internal server error')
+  ) {
+    return 'Layanan autentikasi sedang mengalami gangguan teknis. Silakan coba beberapa saat lagi.';
   }
   if (
     name === 'AuthRetryableFetchError' ||

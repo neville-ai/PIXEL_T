@@ -212,8 +212,8 @@ describe('NewAnalysis — pemilihan berkas', () => {
     expect(screen.getByAltText('Preview colonoscopy_frame_001.png')).toBeTruthy();
     expect(screen.getByText('256.0 KB · image/png')).toBeTruthy();
     expect(submitButton().disabled).toBe(false);
-    expect(screen.getByText(/image file ready for inference/i)).toBeTruthy();
-    expect(screen.getByText(/ready to begin inference/i)).toBeTruthy();
+    expect(screen.getByText(/validation is required before analysis/i)).toBeTruthy();
+    expect(screen.getByText(/press START ANALYSIS to validate this image/i)).toBeTruthy();
   });
 
   it('drag and drop memilih berkas langsung ke area unggah', async () => {
@@ -225,7 +225,7 @@ describe('NewAnalysis — pemilihan berkas', () => {
 
     expect(await screen.findByText('dropped_scan.png')).toBeTruthy();
     expect(submitButton().disabled).toBe(false);
-    expect(screen.getByText(/image file ready for inference/i)).toBeTruthy();
+    expect(screen.getByText(/validation is required before analysis/i)).toBeTruthy();
   });
 });
 
@@ -282,7 +282,7 @@ describe('NewAnalysis — validasi berkas', () => {
     expect(await screen.findByText('scan_frame.jpeg')).toBeTruthy();
     expect(screen.getByText('256.0 KB · image/jpeg')).toBeTruthy();
     expect(submitButton().disabled).toBe(false);
-    expect(screen.getByText(/image file ready for inference/i)).toBeTruthy();
+    expect(screen.getByText(/validation is required before analysis/i)).toBeTruthy();
   });
 
   it('menerima berkas .jpg tanpa MIME type melalui ekstensinya', async () => {
@@ -292,7 +292,7 @@ describe('NewAnalysis — validasi berkas', () => {
 
     expect(await screen.findByText('scan_frame.jpg')).toBeTruthy();
     expect(submitButton().disabled).toBe(false);
-    expect(screen.getByText(/image file ready for inference/i)).toBeTruthy();
+    expect(screen.getByText(/validation is required before analysis/i)).toBeTruthy();
   });
 
   it('menolak berkas yang ekstensi dan MIME type-nya tidak konsisten', async () => {
@@ -381,7 +381,10 @@ describe('NewAnalysis — loading, kegagalan API, dan navigasi', () => {
     expect(await screen.findByText(serverMsg)).toBeTruthy();
     expect(screen.queryByText('Analysis Result Page')).toBeNull();
     expect(screen.getByText('colonoscopy_frame_001.png')).toBeTruthy();
-    expect(submitButton().disabled).toBe(false);
+    // REJECT bersifat final: tombol wajib nonaktif sampai gambar diganti.
+    expect(submitButton().disabled).toBe(true);
+    expect(screen.queryByText(/image file ready for inference/i)).toBeNull();
+    expect(screen.getByText(/validation failed/i)).toBeTruthy();
   });
 
   it('B4: penolakan NOT_COLONOSCOPY_IMAGE dengan error non-Error menggunakan fallback baku', async () => {
@@ -414,7 +417,36 @@ describe('NewAnalysis — loading, kegagalan API, dan navigasi', () => {
     expect(await screen.findByText(serverMsg)).toBeTruthy();
     expect(screen.queryByText('Sistem tidak dapat memastikan')).toBeNull();
     expect(screen.getByText('colonoscopy_frame_001.png')).toBeTruthy();
-    expect(submitButton().disabled).toBe(false);
+    // UNCERTAIN / Gemini ERROR fail-closed: tombol tidak boleh aktif.
+    expect(submitButton().disabled).toBe(true);
+    expect(screen.queryByText(/image file ready for inference/i)).toBeNull();
+    expect(screen.getByText(/validation could not be completed/i)).toBeTruthy();
+  });
+
+  it('Stage 3.2: penolakan memperlihatkan guidance + alasan dari server (details)', async () => {
+    mockedCreateAnalysis.mockRejectedValueOnce(
+      new ApiRequestError(
+        'NOT_COLONOSCOPY_IMAGE',
+        'Citra tidak sesuai dengan karakteristik citra kolonoskopi. Silakan unggah citra kolonoskopi yang valid.',
+        {
+          decision: 'REJECT',
+          reason: 'The image appears to be from the terminal ileum rather than the large intestine.',
+          anatomical_region: 'terminal_ileum',
+          guidance:
+            'Citra tidak termasuk wilayah usus besar (colon, cecum, rectum) yang ditetapkan sebagai domain validasi.',
+        },
+      ),
+    );
+    renderPage();
+
+    selectViaInput(makeFile());
+    await screen.findByText('colonoscopy_frame_001.png');
+
+    fireEvent.click(submitButton());
+
+    expect(await screen.findByText(/Citra tidak sesuai dengan karakteristik citra kolonoskopi/)).toBeTruthy();
+    expect(await screen.findByText(/Citra tidak termasuk wilayah usus besar/)).toBeTruthy();
+    expect(await screen.findByText(/Alasan: The image appears to be from the terminal ileum/)).toBeTruthy();
   });
 
   it('B4: penolakan UNCERTAIN_COLONOSCOPY_IMAGE dengan error non-Error menggunakan fallback baku konsisten', async () => {
@@ -430,6 +462,58 @@ describe('NewAnalysis — loading, kegagalan API, dan navigasi', () => {
 
     expect(await screen.findByText(fallbackMsg)).toBeTruthy();
     expect(screen.queryByText('Sistem tidak dapat memastikan')).toBeNull();
+  });
+
+  it('Stage 4.7: double-submit dicegah oleh lock sinkron (satu POST per klik ganda)', async () => {
+    mockedCreateAnalysis.mockReturnValue(new Promise<CreatedAnalysis>(() => {}));
+    renderPage();
+
+    selectViaInput(makeFile());
+    await screen.findByText('colonoscopy_frame_001.png');
+
+    fireEvent.click(submitButton());
+    // Klik kedua terjadi sebelum state isUploading ter-commit.
+    fireEvent.click(submitButton());
+
+    await waitFor(() => {
+      expect(mockedCreateAnalysis).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('Stage 4.7: HTTP 503 ditampilkan sebagai layanan tidak tersedia, bukan salah gambar', async () => {
+    mockedCreateAnalysis.mockRejectedValueOnce(
+      new ApiRequestError('HTTP_503', 'Service Unavailable'),
+    );
+    renderPage();
+
+    selectViaInput(makeFile());
+    await screen.findByText('colonoscopy_frame_001.png');
+
+    fireEvent.click(submitButton());
+
+    expect(
+      await screen.findByText('Layanan analisis sedang tidak tersedia. Silakan coba lagi beberapa saat.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('Service Unavailable')).toBeNull();
+    expect(submitButton().disabled).toBe(false);
+  });
+
+  it('Stage 4.7: REQUEST_TIMEOUT saat upload ditampilkan sebagai layanan tidak tersedia', async () => {
+    mockedCreateAnalysis.mockRejectedValueOnce(
+      new ApiRequestError('REQUEST_TIMEOUT', 'Permintaan melebihi batas waktu.'),
+    );
+    renderPage();
+
+    selectViaInput(makeFile());
+    await screen.findByText('colonoscopy_frame_001.png');
+
+    fireEvent.click(submitButton());
+
+    expect(
+      await screen.findByText('Layanan analisis sedang tidak tersedia. Silakan coba lagi beberapa saat.'),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Sesi Anda telah berakhir/)).toBeNull();
+    expect(submitButton().disabled).toBe(false);
   });
 
   it('berhasil memanggil createAnalysis dan menavigasi setelah backend mengonfirmasi terminal', async () => {
@@ -797,5 +881,214 @@ describe('NewAnalysis — progres P-04 (202, QUEUE_FULL, polling berurutan)', ()
     // Setelah unmount tidak ada polling / fetch lebih lanjut.
     expect(mockedGetAnalysis).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Analysis Result Page')).toBeNull();
+  });
+
+  it('menyediakan tombol navigasi ke Riwayat dan tombol reset Mulai Analisis Lain saat polling', async () => {
+    mockedCreateAnalysis.mockResolvedValue({
+      analysis_id: 'analysis-77',
+      status: 'processing',
+    });
+    mockedGetAnalysis.mockResolvedValue(makeDetail('processing'));
+    renderPage();
+
+    await selectAndSubmit();
+
+    expect(await screen.findByTestId('analysis-progress')).toBeTruthy();
+    const historyLink = screen.getByRole('button', { name: /lihat di riwayat \(history\)/i });
+    expect(historyLink).toBeTruthy();
+
+    const resetBtn = screen.getByRole('button', { name: /mulai analisis lain/i });
+    expect(resetBtn).toBeTruthy();
+
+    fireEvent.click(resetBtn);
+
+    // Form di-reset: panel progres hilang dan area unggah kembali
+    expect(screen.queryByTestId('analysis-progress')).toBeNull();
+    expect(screen.getByText('Select endoscopy image')).toBeTruthy();
+  });
+});
+
+describe('NewAnalysis — Stage 5.0: konsistensi orientasi pratinjau dan backend', () => {
+  it('pemeriksaan dekode awal meminta orientasi EXIF diterapkan (from-image)', async () => {
+    const bitmapMock = vi.fn().mockResolvedValue({ width: 400, height: 300, close: vi.fn() });
+    vi.stubGlobal('createImageBitmap', bitmapMock);
+    renderPage();
+
+    const file = makeFile();
+    selectViaInput(file);
+    await screen.findByText('colonoscopy_frame_001.png');
+
+    // Opsi ini menyamakan dimensi yang dicek frontend dengan pratinjau <img>
+    // (EXIF diterapkan) dan hasil canonicalization backend.
+    expect(bitmapMock).toHaveBeenCalledWith(file, { imageOrientation: 'from-image' });
+  });
+});
+
+describe('NewAnalysis — Stage 5.0: pemetaan error upload yang dapat ditindaklanjuti', () => {
+  async function submitWithCode(code: string, message = 'raw backend message'): Promise<void> {
+    mockedCreateAnalysis.mockRejectedValueOnce(new ApiRequestError(code, message));
+    renderPage();
+    selectViaInput(makeFile());
+    await screen.findByText('colonoscopy_frame_001.png');
+    fireEvent.click(submitButton());
+  }
+
+  it('EMPTY_FILE menjelaskan berkas kosong dan tidak menyalahkan domain', async () => {
+    await submitWithCode('EMPTY_FILE');
+    expect(
+      await screen.findByText(
+        'Berkas gambar kosong. Pilih berkas JPG, JPEG, atau PNG yang berisi citra.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/kolonoskopi yang valid/)).toBeNull();
+    expect(screen.queryByText('Analysis Result Page')).toBeNull();
+  });
+
+  it('FILE_TOO_LARGE menjelaskan batas 10 MB', async () => {
+    await submitWithCode('FILE_TOO_LARGE');
+    expect(
+      await screen.findByText('Ukuran berkas melebihi batas 10 MB. Gunakan gambar yang lebih kecil.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('raw backend message')).toBeNull();
+  });
+
+  it('MISSING_FILE menjelaskan bahwa belum ada berkas terpilih', async () => {
+    await submitWithCode('MISSING_FILE');
+    expect(
+      await screen.findByText('Belum ada berkas gambar yang dipilih. Pilih gambar terlebih dahulu.'),
+    ).toBeTruthy();
+  });
+
+  it('INVALID_IMAGE menjelaskan format/decoding tanpa membocorkan pesan teknis', async () => {
+    await submitWithCode('INVALID_IMAGE', 'cannot identify image file <_io.BytesIO>');
+    expect(
+      await screen.findByText(
+        'Format berkas tidak didukung atau gambar tidak dapat dibaca. Unggah berkas JPG, JPEG, atau PNG yang valid.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/cannot identify image file/)).toBeNull();
+  });
+
+  it('error ingestion tidak pernah menjadi ACCEPT implisit (tidak navigasi ke hasil)', async () => {
+    await submitWithCode('INVALID_IMAGE');
+    await screen.findByText(
+      'Format berkas tidak didukung atau gambar tidak dapat dibaca. Unggah berkas JPG, JPEG, atau PNG yang valid.',
+    );
+    expect(screen.queryByText('Analysis Result Page')).toBeNull();
+    // Berkas tetap terpilih agar pengguna dapat mengganti/mencoba lagi.
+    expect(screen.getByText('colonoscopy_frame_001.png')).toBeTruthy();
+  });
+});
+
+describe('Stage 6 bug fix — sinkronisasi status validasi dan tombol START ANALYSIS', () => {
+  it('Gemini ERROR tidak disalahkan pada kualitas gambar dan tombol tetap nonaktif', async () => {
+    mockedCreateAnalysis.mockRejectedValueOnce(
+      new ApiRequestError(
+        'UNCERTAIN_COLONOSCOPY_IMAGE',
+        'Validasi citra belum dapat diselesaikan. Silakan coba lagi beberapa saat.',
+        {
+          decision: 'ERROR',
+          error_category: 'timeout',
+          guidance: 'Validasi citra belum dapat diselesaikan. Coba lagi dengan citra yang lebih jelas.',
+        },
+      ),
+    );
+    renderPage();
+    selectViaInput(makeFile());
+    await screen.findByText('colonoscopy_frame_001.png');
+    fireEvent.click(submitButton());
+
+    expect(
+      await screen.findByText(
+        'Layanan verifikasi citra sedang tidak tersedia. Silakan coba lagi beberapa saat.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/lebih jelas/i)).toBeNull();
+    expect(screen.getByText(/validation could not be completed/i)).toBeTruthy();
+    expect(screen.queryByText(/image file ready for inference/i)).toBeNull();
+    expect(submitButton().disabled).toBe(true);
+  });
+
+  it('mengganti gambar setelah REJECT membersihkan error dan mengaktifkan tombol', async () => {
+    mockedCreateAnalysis.mockRejectedValueOnce(
+      Object.assign(new Error('Citra tidak sesuai dengan karakteristik citra kolonoskopi.'), {
+        code: 'NOT_COLONOSCOPY_IMAGE',
+      }),
+    );
+    renderPage();
+    selectViaInput(makeFile('rejected_frame.png'));
+    await screen.findByText('rejected_frame.png');
+    fireEvent.click(submitButton());
+    await screen.findByText(/Citra tidak sesuai dengan karakteristik citra kolonoskopi/);
+    expect(submitButton().disabled).toBe(true);
+
+    selectViaInput(makeFile('replacement_frame.png'));
+    expect(await screen.findByText('replacement_frame.png')).toBeTruthy();
+    await waitFor(() => expect(submitButton().disabled).toBe(false));
+    expect(screen.queryByText('rejected_frame.png')).toBeNull();
+    expect(screen.queryByText(/Citra tidak sesuai dengan karakteristik citra kolonoskopi/)).toBeNull();
+    expect(screen.getByText(/validation is required before analysis/i)).toBeTruthy();
+  });
+
+  it('error upload file lama tidak menimpa status file pengganti', async () => {
+    let rejectUpload: ((error: unknown) => void) | undefined;
+    mockedCreateAnalysis.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectUpload = reject;
+        }),
+    );
+    renderPage();
+
+    selectViaInput(makeFile('old_frame.png'));
+    await screen.findByText('old_frame.png');
+    fireEvent.click(submitButton());
+    expect(submitButton().disabled).toBe(true);
+
+    selectViaInput(makeFile('new_frame.png'));
+    await screen.findByText('new_frame.png');
+
+    await act(async () => {
+      rejectUpload?.(
+        Object.assign(new Error('Citra tidak sesuai dengan karakteristik citra kolonoskopi.'), {
+          code: 'NOT_COLONOSCOPY_IMAGE',
+        }),
+      );
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByText('old_frame.png')).toBeNull();
+    expect(screen.queryByText(/Citra tidak sesuai dengan karakteristik citra kolonoskopi/)).toBeNull();
+    expect(screen.getByText(/validation is required before analysis/i)).toBeTruthy();
+    expect(submitButton().disabled).toBe(false);
+  });
+
+  it('file lama tidak mengaktifkan tombol setelah race validasi lokal', async () => {
+    let resolveFirstBitmap:
+      | ((value: { width: number; height: number; close: () => void }) => void)
+      | undefined;
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(
+        () =>
+          new Promise<{ width: number; height: number; close: () => void }>((resolve) => {
+            resolveFirstBitmap = resolve;
+          }),
+      ),
+    );
+    renderPage();
+
+    selectViaInput(makeFile('stale_frame.png'));
+    expect(submitButton().disabled).toBe(true);
+    selectViaInput(makeFile('fresh_frame.png'));
+
+    await act(async () => {
+      resolveFirstBitmap?.({ width: 512, height: 512, close: vi.fn() });
+      await Promise.resolve();
+    });
+
+    expect(await screen.findByText('fresh_frame.png')).toBeTruthy();
+    expect(screen.queryByText('stale_frame.png')).toBeNull();
+    expect(submitButton().disabled).toBe(false);
   });
 });

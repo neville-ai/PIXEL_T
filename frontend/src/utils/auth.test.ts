@@ -126,11 +126,50 @@ describe('formatAuthError', () => {
     ).toContain('Gagal terhubung ke server autentikasi');
   });
 
-  it('maps rate limiting to a retry instruction', () => {
+  it('maps email sending rate limit to an explicit email quota message', () => {
     expect(
       formatAuthError({
         code: 'over_email_send_rate_limit',
         message: 'Email rate limit exceeded',
+        status: 429,
+      })
+    ).toContain('Batas pengiriman email pendaftaran telah tercapai');
+  });
+
+  it('maps security cooldown with seconds to an informative security cooldown message', () => {
+    expect(
+      formatAuthError({
+        code: 'over_email_send_rate_limit',
+        message: 'For security purposes, you can only request this after 49 seconds.',
+        status: 429,
+      })
+    ).toBe('Untuk alasan keamanan, silakan tunggu 49 detik sebelum mencoba kembali.');
+  });
+
+  it('maps request rate limiting to a short-burst retry instruction', () => {
+    expect(
+      formatAuthError({
+        code: 'over_request_rate_limit',
+        message: 'Request rate limit exceeded',
+        status: 429,
+      })
+    ).toContain('Terlalu banyak permintaan');
+  });
+
+  it('maps sms rate limiting to an explicit sms limit message', () => {
+    expect(
+      formatAuthError({
+        code: 'over_sms_send_rate_limit',
+        message: 'SMS rate limit exceeded',
+        status: 429,
+      })
+    ).toContain('Batas pengiriman SMS telah tercapai');
+  });
+
+  it('maps generic 429 rate limiting to a retry instruction', () => {
+    expect(
+      formatAuthError({
+        message: 'Too many requests',
         status: 429,
       })
     ).toContain('Terlalu banyak percobaan');
@@ -140,6 +179,17 @@ describe('formatAuthError', () => {
     expect(
       formatAuthError({ code: 'email_address_invalid', message: 'Email address is invalid' })
     ).toContain('Format alamat email tidak valid');
+  });
+
+  it('maps server 500 errors to service unavailable instead of blaming client connection', () => {
+    expect(
+      formatAuthError({
+        name: 'AuthRetryableFetchError',
+        message: 'Database error saving new user',
+        status: 500,
+        code: 'unexpected_failure',
+      })
+    ).toContain('Layanan autentikasi sedang mengalami gangguan teknis');
   });
 
   it('falls back to a generic message without leaking raw details', () => {

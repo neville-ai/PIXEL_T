@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { getAnalysis, type AnalysisDetail } from '@/utils/analysis';
 import { AnalysisResult } from './AnalysisResult';
@@ -51,7 +51,7 @@ afterEach(() => {
 
 describe('AnalysisResult', () => {
   it('shows loading state while the authenticated detail request is pending', () => {
-    mockedGetAnalysis.mockReturnValue(new Promise<AnalysisDetail>(() => {}));
+    mockedGetAnalysis.mockReturnValue(new Promise<AnalysisDetail>(() => { }));
     renderPage();
 
     expect(screen.getByRole('status').textContent).toContain('Memuat status analisis');
@@ -142,5 +142,37 @@ describe('AnalysisResult', () => {
     expect(screen.getByText('completed')).toBeTruthy();
     await act(async () => { await vi.advanceTimersByTimeAsync(60000); });
     expect(mockedGetAnalysis).toHaveBeenCalledTimes(2);
+  });
+
+  it('allows user to manually trigger a refresh via the Perbarui button', async () => {
+    mockedGetAnalysis.mockResolvedValue(makeAnalysis('completed'));
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Analysis Result' })).toBeTruthy();
+    expect(mockedGetAnalysis).toHaveBeenCalledTimes(1);
+
+    const refreshButton = screen.getByRole('button', { name: /perbarui/i });
+    await act(async () => {
+      fireEvent.click(refreshButton);
+    });
+
+    expect(mockedGetAnalysis).toHaveBeenCalledTimes(2);
+  });
+
+  it('provides actionable retry button when analysis has failed', async () => {
+    mockedGetAnalysis.mockResolvedValue({
+      ...makeAnalysis('failed'),
+      analysis: {
+        ...makeAnalysis('failed').analysis,
+        error_code: 'PROCESSING_ERROR',
+        error_message: 'Inference timed out.',
+      },
+    });
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText('Inference timed out.')).toBeTruthy();
+    const retryLink = screen.getByRole('button', { name: /coba analisis baru/i });
+    expect(retryLink).toBeTruthy();
   });
 });

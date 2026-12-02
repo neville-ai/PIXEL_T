@@ -2,9 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/utils/supabase';
 import {
+  deleteAvatar,
   validateProfileData,
   fetchDoctorProfile,
   saveDoctorProfile,
+  uploadAvatar,
   type DoctorProfileData,
 } from './profile';
 
@@ -12,6 +14,9 @@ vi.mock('@/utils/supabase', () => ({
   isSupabaseConfigured: true,
   supabase: {
     from: vi.fn(),
+    storage: {
+      from: vi.fn(),
+    },
     auth: {
       updateUser: vi.fn(),
     },
@@ -148,6 +153,7 @@ describe('profile service', () => {
           full_name: 'Dr. Neville',
           doctor_profile: {
             hospital: 'Klinik Metadata',
+            isVerified: true,
             education: [],
             experience: [],
           },
@@ -157,6 +163,7 @@ describe('profile service', () => {
       const profile = await fetchDoctorProfile(user);
       expect(profile.fullName).toBe('Dr. Neville');
       expect(profile.hospital).toBe('Klinik Metadata');
+      expect(profile.isVerified).toBe(false);
     });
 
     it('populates hospital and primarySpecialty from registration user_metadata when table has no row', async () => {
@@ -206,7 +213,12 @@ describe('profile service', () => {
       vi.mocked(supabase.auth.updateUser).mockResolvedValue({ data: {} as any, error: null });
 
       const user = makeUser();
-      const profileData = makeSampleProfile();
+      const profileData: DoctorProfileData = {
+        ...makeSampleProfile(),
+        role: 'doctor',
+        accountStatus: 'approved',
+        approvalReason: 'Managed by administrator',
+      };
 
       const result = await saveDoctorProfile(user, profileData);
 
@@ -219,14 +231,20 @@ describe('profile service', () => {
         }),
         { onConflict: 'user_id' }
       );
-      expect(supabase.auth.updateUser).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            full_name: profileData.fullName,
-            doctor_profile: expect.any(Object),
-          }),
-        })
-      );
+      const databasePayload = mockedUpsert.mock.calls[0][0];
+      for (const protectedColumn of [
+        'role',
+        'account_status',
+        'is_verified',
+        'approved_by',
+        'approved_at',
+        'rejection_reason',
+      ]) {
+        expect(databasePayload).not.toHaveProperty(protectedColumn);
+      }
+      const metadataUpdate = vi.mocked(supabase.auth.updateUser).mock.calls[0][0];
+      expect(metadataUpdate.data).toHaveProperty('full_name', profileData.fullName);
+      expect(metadataUpdate.data).not.toHaveProperty('doctor_profile.isVerified');
     });
 
     it('includes avatar_url in the upsert payload when avatarUrl is present', async () => {
@@ -316,6 +334,47 @@ describe('profile service', () => {
       expect(result.error).toBeUndefined();
       expect(result.data).toBeDefined();
       expect(result.data?.avatarUrl).toBeUndefined();
+    });
+  });
+
+  describe('avatar storage', () => {
+    it('uses the MIME type to choose a removable avatar path', async () => {
+      const upload = vi.fn().mockResolvedValue({
+        data: { path: 'user-uuid-1234/profile.png' },
+        error: null,
+      });
+      const getPublicUrl = vi.fn().mockReturnValue({
+        data: { publicUrl: 'https://example.com/avatar.png' },
+      });
+      vi.mocked(supabase.storage.from).mockReturnValue({ upload, getPublicUrl } as any);
+
+      const user = makeUser();
+      const file = new File(['image'], 'renamed.unexpected', { type: 'image/png' });
+      const result = await uploadAvatar(user, file);
+
+      expect(result.url).toBe('https://example.com/avatar.png');
+      expect(upload).toHaveBeenCalledWith(
+        'user-uuid-1234/profile.png',
+        file,
+        { upsert: true }
+      );
+    });
+
+    it('reports a Storage API error when avatar removal fails', async () => {
+      const remove = vi.fn().mockResolvedValue({
+        data: null,
+        error: { message: 'Storage removal failed' },
+      });
+      vi.mocked(supabase.storage.from).mockReturnValue({ remove } as any);
+
+      const result = await deleteAvatar(makeUser());
+
+      expect(result).toEqual({ success: false, error: 'Storage removal failed' });
+      expect(remove).toHaveBeenCalledWith([
+        'user-uuid-1234/profile.jpg',
+        'user-uuid-1234/profile.png',
+        'user-uuid-1234/profile.webp',
+      ]);
     });
   });
 });

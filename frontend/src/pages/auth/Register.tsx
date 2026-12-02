@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
@@ -27,8 +27,17 @@ export const Register: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  // Synchronous ref to prevent double submission before state updates
+  const isSubmittingRef = useRef(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Guard against multiple clicks or rapid submissions
+    if (isSubmittingRef.current || isSubmitting) {
+      return;
+    }
+
     setErrorMessage(null);
     setSuccess(null);
 
@@ -78,6 +87,7 @@ export const Register: React.FC = () => {
       return;
     }
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
       const result = await signUp(
@@ -103,11 +113,13 @@ export const Register: React.FC = () => {
     } catch {
       setErrorMessage('Terjadi kesalahan yang tidak terduga saat melakukan pendaftaran.');
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   const resetRegistrationForm = () => {
+    isSubmittingRef.current = false;
     setSuccess(null);
     setErrorMessage(null);
     setFullName('');

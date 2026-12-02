@@ -137,7 +137,7 @@ def make_runner(steps=None, fail_at=None, delay=None):
         delay = [delay] * 6
     barrier = threading.Barrier(len(delay)) if any(d > 0 for d in delay) else None
 
-    def runner(file_bytes, config=None, on_phase=None, on_pass=None, analysis_id=None):
+    def runner(file_bytes, config=None, on_phase=None, on_pass=None, analysis_id=None, **kwargs):
         phases = ["preprocessing", "inference", "postprocessing", "gradcam", "artifact_composition"]
         for i, phase in enumerate(phases):
             if on_phase:

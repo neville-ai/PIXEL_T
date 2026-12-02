@@ -102,4 +102,31 @@ describe('analysis service history methods', () => {
 
     await expect(deleteAnalysis('missing')).rejects.toThrow('Tidak ditemukan.');
   });
+
+  it('ApiRequestError carries server error details for validation guidance', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse(
+        {
+          success: false,
+          error: {
+            code: 'NOT_COLONOSCOPY_IMAGE',
+            message: 'Citra tidak sesuai dengan karakteristik citra kolonoskopia. Silakan unggah citra kolonoskopia yang valid.',
+            details: {
+              decision: 'REJECT',
+              reason: 'The image appears to be from the terminal ileum rather than the large intestine.',
+              anatomical_region: 'terminal_ileum',
+              guidance: 'Citra tidak termasuk wilayah usus besar (colon, cecum, rectum) yang ditetapkan sebagai domain validasi. Silakan unggah ulang citra kolonoskopia asli dari usus besar.',
+            },
+          },
+        },
+        false,
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(deleteAnalysis('missing')).rejects.toMatchObject({
+      code: 'NOT_COLONOSCOPY_IMAGE',
+      details: expect.objectContaining({ decision: 'REJECT', anatomical_region: 'terminal_ileum' }),
+    });
+  });
 });

@@ -239,5 +239,42 @@ describe('AuthContext — two-way role match enforcement and session cleanup', (
     expect(result.current.user).toBeNull();
     expect(result.current.session).toBeNull();
   });
+
+  it('unsubscribes the auth listener when the provider unmounts', () => {
+    const unsubscribe = vi.fn();
+    vi.mocked(authService.onAuthStateChange).mockReturnValue({ unsubscribe });
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <AuthProvider>{children}</AuthProvider>
+    );
+
+    const { unmount } = renderHook(() => useAuth(), { wrapper });
+    unmount();
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not subscribe after unmount while the startup reset is pending', async () => {
+    window.sessionStorage.clear();
+    let finishLogout!: (value: { error: string | null }) => void;
+    const pendingLogout = new Promise<{ error: string | null }>((resolve) => {
+      finishLogout = resolve;
+    });
+    vi.mocked(authService.logoutUser).mockReturnValue(pendingLogout);
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <AuthProvider>{children}</AuthProvider>
+    );
+
+    const { unmount } = renderHook(() => useAuth(), { wrapper });
+    unmount();
+
+    await act(async () => {
+      finishLogout({ error: null });
+      await pendingLogout;
+    });
+
+    expect(authService.onAuthStateChange).not.toHaveBeenCalled();
+  });
 });
 

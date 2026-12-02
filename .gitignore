@@ -1,5 +1,6 @@
 # Python
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *$py.class
 .venv/
@@ -27,11 +28,15 @@ build/
 .DS_Store
 Thumbs.db
 
-# Python tooling & test caches
+# Tooling, test & E2E caches
 .pytest_cache/
+**/.pytest_cache/
 .mypy_cache/
 .coverage
 htmlcov/
+playwright-report/
+test-results/
+supabase/.temp/
 
 # AI model artifacts & weights
 *.pt
@@ -42,16 +47,14 @@ htmlcov/
 backend/ai/models/*
 !backend/ai/models/.gitkeep
 
-# Runtime / temporary files
+# Temporary logs, scratch, thesis working docs & local references
 *.log
+*.docx
 tmp/
 temp/
 scratch/
-
 calibration_data/
 references/
 scripts/output/
 LUCIT-master/
-*.log
 .freebuff/
-.env

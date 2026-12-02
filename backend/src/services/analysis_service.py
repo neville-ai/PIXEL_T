@@ -152,17 +152,14 @@ class AnalysisService:
         safe_original_filename = file_storage.filename.strip()[:255]
 
         # 2. Medical domain validation (Colonoscopy vs Non-colonoscopy).
+        # Two-layer validation: Heuristic + Secondary LLM (Gemini) gate.
         # Runs before any storage upload, DB insert, or job enqueue so a REJECT
-        # or UNCERTAIN leaves no file, no record, and no queued job.
-        self.image_validation_service.validate_domain(
-            file_bytes, analysis_id=analysis_id, user_id=user_id
-        )
-
-        # 2b. Secondary LLM domain verification (Gemini Gate).
-        # Only runs if heuristic validation produced ACCEPT.
-        # Fail-closed: REJECT raises NOT_COLONOSCOPY_IMAGE, ERROR/failure raises UNCERTAIN_COLONOSCOPY_IMAGE.
-        self.image_validation_service.validate_llm(
-            file_bytes, mime_type, analysis_id=analysis_id, user_id=user_id
+        # or unverified image leaves no file, no record, and no queued job.
+        gate_accepted = self.image_validation_service.validate_two_layer(
+            file_bytes=file_bytes,
+            mime_type=mime_type,
+            analysis_id=analysis_id,
+            user_id=user_id,
         )
 
         logger.info(f"[CORRELATION] analysis_id={analysis_id} user_id={user_id} stage=create_analysis_service validation_done")
@@ -241,6 +238,11 @@ class AnalysisService:
             "analysis_id": analysis_id,
             "user_id": user_id,
             "file_bytes": file_bytes,
+            # Two-layer acceptance token produced only by the backend gate
+            # above (never by the client). ``gate_accepted`` is False when a
+            # validation gate did not run at all (feature-flagged off) — fail
+            # closed so the pipeline's strict gate stays in force.
+            "domain_accepted": bool(gate_accepted),
         }
         queue_start = time.perf_counter()
         if not self.job_queue.try_enqueue(job):
@@ -628,6 +630,11 @@ class AnalysisService:
                 analysis_id=job["analysis_id"],
                 user_id=job["user_id"],
                 file_bytes=job["file_bytes"],
+                # Fail-closed strict read: only an exact boolean ``True``
+                # (produced by the backend two-layer gate) authorizes the
+                # UNCERTAIN bypass in the AI pipeline. A missing or corrupted
+                # job value fails closed to the strict heuristic gate.
+                domain_accepted=job.get("domain_accepted") is True,
             )
         except AnalysisDeletionCancelled as exc:
             # Cooperative cancellation is a lifecycle event, not a pipeline
@@ -647,7 +654,9 @@ class AnalysisService:
             # the request set cannot accumulate across deletions.
             self._clear_cancellation(analysis_id)
 
-    def _execute_pipeline(self, analysis_id: str, user_id: str, file_bytes: bytes) -> None:
+    def _execute_pipeline(
+        self, analysis_id: str, user_id: str, file_bytes: bytes, domain_accepted: bool = False
+    ) -> None:
         """Delegate AI pipeline execution to ``AnalysisPipelineService``.
 
         Kept on the orchestration layer so the queue worker and existing
@@ -665,6 +674,8 @@ class AnalysisService:
             # Isu B: cooperative cancellation + write-fence hooks.
             is_cancelled=lambda: self.is_cancelled_for_deletion(analysis_id),
             write_gate=lambda write: self._persist_if_allowed(analysis_id, write),
+            # Stage 3.4: forward upload two-layer acceptance to the pipeline.
+            domain_accepted=domain_accepted,
         )
 
     # ------------------------------------------------------------------

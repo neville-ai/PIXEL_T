@@ -16,6 +16,11 @@ Apply the SQL files in `migrations/` in filename order using the project's contr
 | `006_add_avatar_url_to_doctor_profiles.sql` | Add the avatar URL field |
 | `007_add_role_and_account_status.sql` | Add doctor role and account-status fields and server policies |
 | `008_create_doctor_profile_trigger.sql` | Create the doctor-profile signup trigger |
+| `009_restrict_client_data_writes.sql` | Restrict analyses to backend writes; remove direct analysis-object policies; enforce avatar upload limits and least-privilege table/column ACLs |
+
+Migration 009 is a local proposal and has not been applied to the live Supabase
+project. It requires a separate read-only preflight and explicit approval
+before application.
 
 The application tables are `analyses` and `doctor_profiles`. Supabase Auth owns the authentication identities; PIXEL-T does not create a separate public `users` table. Row-level security is enabled by the migrations.
 

@@ -25,10 +25,15 @@
 -- ==============================================================================
 
 -- 1. TRIGGER FUNCTION
+-- REPAIR: ensure the trigger function always returns NEW. PL/pgSQL trigger
+-- functions must execute a RETURN statement on every code path, otherwise
+-- Postgres raises "control reached end of trigger procedure without RETURN"
+-- and the triggering INSERT (auth.users signup) is aborted. The original
+-- implementation omitted RETURN on both the normal and exception paths.
 CREATE OR REPLACE FUNCTION public.handle_new_doctor_signup()
 RETURNS TRIGGER
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -60,6 +65,10 @@ BEGIN
             );
         END IF;
     END IF;
+
+    -- Trigger functions must return a row. For an AFTER INSERT trigger the
+    -- return value is ignored by the executor, but PL/pgSQL still requires it.
+    RETURN NEW;
 EXCEPTION
     WHEN OTHERS THEN
         -- Do not abort the Sign Up transaction. Log loudly so the failure is
@@ -67,6 +76,8 @@ EXCEPTION
         RAISE WARNING
             'handle_new_doctor_signup: failed to create doctor_profiles for user %: %',
             NEW.id, SQLERRM;
+        -- Still return NEW so the triggering auth.users INSERT is not aborted.
+        RETURN NEW;
 END;
 $$;
 
