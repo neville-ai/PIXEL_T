@@ -211,7 +211,7 @@ def test_oversized_file_is_rejected(analysis_client, analysis_dependencies):
         "large.jpg",
         "image/jpeg",
     )
-    assert response.status_code == 400
+    assert response.status_code == 413
     assert response.get_json()["error"]["code"] == "FILE_TOO_LARGE"
 
 

@@ -74,10 +74,14 @@ def test_validate_with_llm_pass():
     mock_client = MagicMock()
     mock_response = MagicMock()
     mock_response.text = json.dumps({
+        "decision": "PASS",
+        "anatomical_region": "colon",
         "is_colonoscopy": True,
         "confidence": 0.95,
-        "image_type": "colonoscopy"
+        "visual_evidence": ["tubular lumen", "haustral folds"],
+        "reason": "Image shows large intestine mucosa with typical colonoscopy features."
     })
+    mock_response.candidates = None
     mock_client.models.generate_content.return_value = mock_response
 
     raw_bytes = create_dummy_image_bytes()
@@ -95,14 +99,18 @@ def test_validate_with_llm_pass():
 
 
 def test_validate_with_llm_reject_not_colonoscopy():
-    """Kasus validasi Gemini: REJECT jika is_colonoscopy=False."""
+    """Kasus validasi Gemini: REJECT jika is_colonoscopy=False (non-colon organ)."""
     mock_client = MagicMock()
     mock_response = MagicMock()
     mock_response.text = json.dumps({
+        "decision": "REJECT",
+        "anatomical_region": "other",
         "is_colonoscopy": False,
         "confidence": 0.99,
-        "image_type": "skin_or_oral"
+        "visual_evidence": ["no haustral folds", "skin texture visible"],
+        "reason": "Image shows skin, not colonoscopy."
     })
+    mock_response.candidates = None
     mock_client.models.generate_content.return_value = mock_response
 
     raw_bytes = create_dummy_image_bytes()
@@ -115,18 +123,27 @@ def test_validate_with_llm_reject_not_colonoscopy():
     assert dec.ok is False
     assert dec.status == "REJECT"
     assert dec.confidence == 0.99
-    assert dec.image_type == "skin_or_oral"
+    # image_type dipetakan dari anatomical_region="other" → "other"
+    assert dec.image_type == "other"
 
 
 def test_validate_with_llm_reject_low_confidence():
-    """Kasus validasi Gemini: REJECT jika confidence di bawah ambang batas minimum."""
+    """Kasus validasi Gemini: UNCERTAIN jika confidence di bawah ambang batas minimum.
+
+    Stage 5: low-confidence PASS dipetakan ke UNCERTAIN (bukan REJECT) agar
+    citra kolonoskopi nyata tidak salah ditolak sebagai non-kolonoskopi.
+    """
     mock_client = MagicMock()
     mock_response = MagicMock()
     mock_response.text = json.dumps({
+        "decision": "PASS",
+        "anatomical_region": "colon",
         "is_colonoscopy": True,
         "confidence": 0.72,  # < 0.80
-        "image_type": "colonoscopy"
+        "visual_evidence": ["possible lumen visible"],
+        "reason": "Possibly colonoscopy but low confidence due to blurry image."
     })
+    mock_response.candidates = None
     mock_client.models.generate_content.return_value = mock_response
 
     raw_bytes = create_dummy_image_bytes()
@@ -137,7 +154,8 @@ def test_validate_with_llm_reject_low_confidence():
     )
 
     assert dec.ok is False
-    assert dec.status == "REJECT"
+    # Stage 5: sub-threshold PASS → UNCERTAIN (tidak REJECT)
+    assert dec.status == "UNCERTAIN"
     assert dec.confidence == 0.72
 
 
@@ -205,7 +223,20 @@ def test_validate_with_llm_handles_markdown_wrapped_json():
     """Memastikan respons JSON di dalam markdown code block tetap terurai benar."""
     mock_client = MagicMock()
     mock_response = MagicMock()
-    mock_response.text = "```json\n{\n  \"is_colonoscopy\": true,\n  \"confidence\": 0.92,\n  \"image_type\": \"colonoscopy\"\n}\n```"
+    # Stage 2.2 schema dengan 6 field wajib, dibungkus markdown
+    mock_response.text = (
+        "```json\n"
+        "{\n"
+        "  \"decision\": \"PASS\",\n"
+        "  \"anatomical_region\": \"colon\",\n"
+        "  \"is_colonoscopy\": true,\n"
+        "  \"confidence\": 0.92,\n"
+        "  \"visual_evidence\": [\"haustral folds\"],\n"
+        "  \"reason\": \"Clear colonoscopy image.\"\n"
+        "}\n"
+        "```"
+    )
+    mock_response.candidates = None
     mock_client.models.generate_content.return_value = mock_response
 
     raw_bytes = create_dummy_image_bytes()
@@ -274,24 +305,29 @@ def test_flow_a_heuristic_reject_never_calls_gemini(service_setup):
     mock_queue.try_enqueue.assert_not_called()
 
 
-def test_flow_b_heuristic_accept_gemini_reject(service_setup):
-    """Sub-tes (b): Heuristik ACCEPT + Gemini is_colonoscopy=False -> NOT_COLONOSCOPY_IMAGE,
-    pesan persis baku, storage/DB/queue TIDAK dipanggil."""
+def test_flow_b_heuristic_uncertain_gemini_reject(service_setup):
+    """Sub-tes (b): Heuristik UNCERTAIN + Gemini REJECT → NOT_COLONOSCOPY_IMAGE,
+    pesan persis baku, storage/DB/queue TIDAK dipanggil.
+
+    Diubah dari ACCEPT ke UNCERTAIN karena kontrak Two-Layer Gate:
+    Layer 1 ACCEPT → langsung lanjut TANPA Gemini.
+    Layer 1 UNCERTAIN → eskalasi ke Gemini (satu-satunya jalur yang memanggil LLM).
+    """
     mock_repo, mock_storage, mock_queue = service_setup
 
     mock_domain = MagicMock()
     mock_domain.validate_bytes.return_value = DomainValidationResult(
-        decision=DomainDecision.ACCEPT,
-        confidence=0.95,
-        reasons=[],
+        decision=DomainDecision.UNCERTAIN,
+        confidence=0.55,
+        reasons=["borderline features"],
         metrics={},
-        message="Valid colonoscopy image",
+        message=None,
     )
 
     mock_llm_validator = MagicMock(return_value=LlmDecision(
         ok=False,
         status="REJECT",
-        image_type="skin_or_oral",
+        image_type="other",
         confidence=0.98,
     ))
 
@@ -322,24 +358,33 @@ def test_flow_b_heuristic_accept_gemini_reject(service_setup):
     mock_queue.try_enqueue.assert_not_called()
 
 
-def test_flow_c_gemini_low_confidence_rejected(service_setup):
-    """Sub-tes (c): Heuristik ACCEPT + Gemini true tetapi confidence < ambang -> ditolak."""
+def test_flow_c_gemini_low_confidence_uncertain(service_setup):
+    """Sub-tes (c): Heuristik UNCERTAIN + Gemini PASS tapi confidence < ambang → UNCERTAIN_COLONOSCOPY_IMAGE.
+
+    Stage 5: Gemini mengembalikan status UNCERTAIN (sub-threshold PASS dipetakan ke UNCERTAIN
+    di validate_with_llm). validate_llm() lalu memperlakukannya sebagai fail-closed.
+
+    Diubah dari ACCEPT ke UNCERTAIN path karena kontrak Two-Layer Gate:
+    Layer 1 ACCEPT → langsung lanjut TANPA Gemini.
+    Layer 1 UNCERTAIN → eskalasi ke Gemini.
+    """
     mock_repo, mock_storage, mock_queue = service_setup
 
     mock_domain = MagicMock()
     mock_domain.validate_bytes.return_value = DomainValidationResult(
-        decision=DomainDecision.ACCEPT,
-        confidence=0.95,
-        reasons=[],
+        decision=DomainDecision.UNCERTAIN,
+        confidence=0.55,
+        reasons=["borderline features"],
         metrics={},
-        message="Valid colonoscopy image",
+        message=None,
     )
 
+    # LLM mengembalikan UNCERTAIN (dipetakan dari sub-threshold PASS oleh validate_with_llm)
     mock_llm_validator = MagicMock(return_value=LlmDecision(
         ok=False,
-        status="REJECT",
+        status="UNCERTAIN",
         image_type="colonoscopy",
-        confidence=0.65,  # Di bawah ambang 0.80
+        confidence=0.65,  # Di bawah ambang 0.80 → UNCERTAIN
     ))
 
     service = AnalysisService(
@@ -357,10 +402,7 @@ def test_flow_c_gemini_low_confidence_rejected(service_setup):
     with pytest.raises(APIError) as exc_info:
         service.create_analysis(file_obj, user_id="test-user")
 
-    assert exc_info.value.code == "NOT_COLONOSCOPY_IMAGE"
-    assert exc_info.value.message == (
-        "Citra tidak sesuai dengan karakteristik citra kolonoskopi. Silakan unggah citra kolonoskopi yang valid."
-    )
+    assert exc_info.value.code == "UNCERTAIN_COLONOSCOPY_IMAGE"
     mock_storage.upload_file.assert_not_called()
     mock_queue.try_enqueue.assert_not_called()
 
@@ -406,17 +448,22 @@ def test_flow_d_gemini_pass_proceeds_normally(service_setup):
 
 
 def test_flow_e_gemini_exception_timeout_fail_closed(service_setup):
-    """Sub-tes (e): Gemini melempar exception/timeout -> UNCERTAIN_COLONOSCOPY_IMAGE,
-    pesan belum selesai, tidak ada storage/DB/enqueue."""
+    """Sub-tes (e): Gemini melempar exception/timeout → UNCERTAIN_COLONOSCOPY_IMAGE,
+    pesan belum selesai, tidak ada storage/DB/enqueue.
+
+    Diubah dari ACCEPT ke UNCERTAIN path karena kontrak Two-Layer Gate:
+    Layer 1 ACCEPT → langsung lanjut TANPA Gemini (tidak ada peluang LLM error).
+    Layer 1 UNCERTAIN → eskalasi ke Gemini → LLM ERROR → fail-closed.
+    """
     mock_repo, mock_storage, mock_queue = service_setup
 
     mock_domain = MagicMock()
     mock_domain.validate_bytes.return_value = DomainValidationResult(
-        decision=DomainDecision.ACCEPT,
-        confidence=0.95,
-        reasons=[],
+        decision=DomainDecision.UNCERTAIN,
+        confidence=0.55,
+        reasons=["borderline features"],
         metrics={},
-        message="Valid colonoscopy image",
+        message=None,
     )
 
     mock_llm_validator = MagicMock(return_value=LlmDecision(
@@ -484,16 +531,21 @@ def test_flow_g_llm_disabled_fallback_to_heuristic(service_setup):
 
 
 def test_flow_h_enabled_empty_api_key_fail_closed(service_setup):
-    """Sub-tes (h): enabled=True tetapi API key kosong -> fail-closed (UNCERTAIN_COLONOSCOPY_IMAGE)."""
+    """Sub-tes (h): LLM enabled=True, API key kosong → fail-closed (UNCERTAIN_COLONOSCOPY_IMAGE).
+
+    Diubah dari ACCEPT ke UNCERTAIN path karena kontrak Two-Layer Gate:
+    Layer 1 ACCEPT → langsung lanjut TANPA Gemini (tidak ada peluang LLM error).
+    Layer 1 UNCERTAIN → eskalasi ke Gemini → config_error (empty API key) → fail-closed.
+    """
     mock_repo, mock_storage, mock_queue = service_setup
 
     mock_domain = MagicMock()
     mock_domain.validate_bytes.return_value = DomainValidationResult(
-        decision=DomainDecision.ACCEPT,
-        confidence=0.95,
-        reasons=[],
+        decision=DomainDecision.UNCERTAIN,
+        confidence=0.55,
+        reasons=["borderline features"],
         metrics={},
-        message="Valid colonoscopy image",
+        message=None,
     )
 
     # Memakai implementasi asli validate_with_llm tanpa mock validator
@@ -554,33 +606,44 @@ def test_flow_j_regression_accept_images_unaltered_and_bytes_identical(service_s
 
     sources = ["kvasir", "cvc_clinicdb"]
     checked_count = 0
+    test_samples = []
+
     for src in sources:
         folder = Path("calibration_data/positive") / src / "calib"
-        sample_files = sorted(folder.glob("*"))[:2]
-        for f in sample_files:
-            original_bytes = f.read_bytes()
-            original_hash = hashlib.sha256(original_bytes).hexdigest()
+        if folder.exists():
+            for f in sorted(folder.glob("*"))[:2]:
+                test_samples.append((f.read_bytes(), f.name, "image/png" if f.suffix.lower() == ".png" else "image/jpeg"))
 
-            # Pastikan prepare_image_for_llm tidak memodifikasi original_bytes
-            _, sanitized_copy, _ = prepare_image_for_llm(original_bytes)
-            assert hashlib.sha256(original_bytes).hexdigest() == original_hash
+    # Fallback jika calibration_data tidak ada di lingkungan lokal
+    if len(test_samples) < 4:
+        test_samples = [
+            (create_dummy_image_bytes(800, 600, (180, 50, 50)), "dummy1.jpg", "image/jpeg"),
+            (create_dummy_image_bytes(640, 480, (120, 60, 40)), "dummy2.jpg", "image/jpeg"),
+            (create_dummy_image_bytes(512, 512, (200, 70, 70)), "dummy3.jpg", "image/jpeg"),
+            (create_dummy_image_bytes(768, 576, (150, 40, 60)), "dummy4.jpg", "image/jpeg"),
+        ]
 
-            # Jalankan create_analysis
-            ext = f.suffix.lower().lstrip(".")
-            mime = "image/png" if ext == "png" else "image/jpeg"
-            file_obj = DummyFileStorage(original_bytes, filename=f.name, content_type=mime)
-            mock_storage.upload_file.reset_mock()
+    for original_bytes, filename, mime in test_samples:
+        original_hash = hashlib.sha256(original_bytes).hexdigest()
 
-            service.create_analysis(file_obj, user_id="test-user")
+        # Pastikan prepare_image_for_llm tidak memodifikasi original_bytes
+        _, sanitized_copy, _ = prepare_image_for_llm(original_bytes)
+        assert hashlib.sha256(original_bytes).hexdigest() == original_hash
 
-            # Verifikasi bahwa byte yang diunggah ke storage identik 100% dengan byte asli
-            uploaded_args = mock_storage.upload_file.call_args[1]
-            uploaded_bytes = uploaded_args["file_bytes"]
-            uploaded_hash = hashlib.sha256(uploaded_bytes).hexdigest()
+        # Jalankan create_analysis
+        file_obj = DummyFileStorage(original_bytes, filename=filename, content_type=mime)
+        mock_storage.upload_file.reset_mock()
 
-            assert uploaded_hash == original_hash, f"Byte citra {f.name} berubah saat upload!"
-            assert len(uploaded_bytes) == len(original_bytes)
-            checked_count += 1
+        service.create_analysis(file_obj, user_id="test-user")
+
+        # Verifikasi bahwa byte yang diunggah ke storage identik 100% dengan byte asli
+        uploaded_args = mock_storage.upload_file.call_args[1]
+        uploaded_bytes = uploaded_args["file_bytes"]
+        uploaded_hash = hashlib.sha256(uploaded_bytes).hexdigest()
+
+        assert uploaded_hash == original_hash, f"Byte citra {filename} berubah saat upload!"
+        assert len(uploaded_bytes) == len(original_bytes)
+        checked_count += 1
 
     assert checked_count == 4
 
@@ -622,7 +685,14 @@ def test_b1_timeout_milliseconds_passed_to_client():
         captured_kwargs.update(kwargs)
         m = MagicMock()
         m.models.generate_content.return_value = MagicMock(
-            text='{"is_colonoscopy": true, "confidence": 0.95, "image_type": "colonoscopy"}',
+            text=json.dumps({
+                "decision": "PASS",
+                "anatomical_region": "colon",
+                "is_colonoscopy": True,
+                "confidence": 0.95,
+                "visual_evidence": ["haustral folds"],
+                "reason": "Clear colonoscopy.",
+            }),
             candidates=None,
         )
         return m
@@ -649,7 +719,14 @@ def test_b1_timeout_custom_value_conversion():
         captured_kwargs.update(kwargs)
         m = MagicMock()
         m.models.generate_content.return_value = MagicMock(
-            text='{"is_colonoscopy": true, "confidence": 0.90, "image_type": "colonoscopy"}',
+            text=json.dumps({
+                "decision": "PASS",
+                "anatomical_region": "colon",
+                "is_colonoscopy": True,
+                "confidence": 0.90,
+                "visual_evidence": ["haustral folds"],
+                "reason": "Clear colonoscopy.",
+            }),
             candidates=None,
         )
         return m
@@ -666,13 +743,16 @@ def test_b1_timeout_custom_value_conversion():
 
 
 def test_generate_content_config_uses_strict_schema_and_low_thinking():
-    """Konfigurasi Gemini 3: tanpa temperature, skema JSON ketat, thinking low, dan batas token."""
+    """Konfigurasi Gemini Stage 2.2: tanpa temperature, skema JSON ketat (6 field), thinking low, batas token."""
     mock_client = MagicMock()
     mock_response = MagicMock()
     mock_response.text = json.dumps({
+        "decision": "PASS",
+        "anatomical_region": "colon",
         "is_colonoscopy": True,
         "confidence": 0.95,
-        "image_type": "colonoscopy",
+        "visual_evidence": ["haustral folds", "tubular lumen"],
+        "reason": "Clear colonoscopy image of the colon.",
     })
     mock_response.candidates = None
     mock_client.models.generate_content.return_value = mock_response
@@ -697,18 +777,17 @@ def test_generate_content_config_uses_strict_schema_and_low_thinking():
     assert schema["properties"]["confidence"]["type"] == "NUMBER"
     assert schema["properties"]["confidence"]["minimum"] == 0.0
     assert schema["properties"]["confidence"]["maximum"] == 1.0
-    assert schema["properties"]["image_type"]["enum"] == [
-        "colonoscopy",
-        "other_endoscopy",
-        "skin_or_oral",
-        "retina",
-        "document",
-        "radiology",
-        "histology",
-        "photo",
-        "other",
+    # Stage 2.2: schema menggunakan anatomical_region (enum 9 nilai), bukan image_type
+    assert schema["properties"]["anatomical_region"]["enum"] == [
+        "colon", "cecum", "rectum",
+        "terminal_ileum", "small_intestine", "stomach", "duodenum",
+        "other", "unknown",
     ]
-    assert schema["required"] == ["is_colonoscopy", "confidence", "image_type"]
+    # Stage 2.2: 6 required fields (bukan 3 field lama)
+    assert schema["required"] == [
+        "decision", "anatomical_region", "is_colonoscopy",
+        "confidence", "visual_evidence", "reason",
+    ]
 
     assert config.thinking_config is not None
     thinking_level = getattr(

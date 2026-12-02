@@ -1,4 +1,4 @@
-from flask import Blueprint, request
+from flask import Blueprint
 from src.core.auth import require_approved_doctor
 from src.controllers.analysis_controller import AnalysisController, controller
 import time

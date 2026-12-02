@@ -20,18 +20,33 @@ def create_app(config_class=None):
     if config_class is None:
         config_class = get_config()
 
-    # Production hardening gate (Phase 10 Stage A/B).
-    if hasattr(config_class, 'validate_production'):
-        config_class.validate_production()
+    # Production hardening gate (K-07).
+    # When the effective environment is production, validate_production() is
+    # invoked *before* the Flask app object is created so that misconfiguration
+    # (missing/short SECRET_KEY or DEBUG=True) fails startup with a clear
+    # RuntimeError instead of silently serving requests with weak security.
+    if getattr(config_class, 'APP_ENV', None) == 'production':
+        validator = getattr(config_class, 'validate_production', None)
+        if not callable(validator):
+            raise RuntimeError(
+                "PIXEL-T production startup failed: config class "
+                f"{config_class.__name__!r} declares APP_ENV='production' but "
+                "implements no validate_production() validator. A production "
+                "config must declare validate_production() before it can be used "
+                "to create the app."
+            )
+        validator()
 
     app = Flask(__name__)
 
     app.config.from_object(config_class)
 
-    # Centralized CORS configuration
+    # Centralized CORS configuration (K-10). Origins are normalized
+    # (stripped/filtered) by the config class; never fall back to "*" while
+    # credentialed requests are enabled.
     CORS(
         app,
-        resources={r"/api/*": {"origins": app.config.get("CORS_ORIGINS", "*")}},
+        resources={r"/api/*": {"origins": app.config.get("CORS_ORIGINS", [])}},
         supports_credentials=True
     )
 

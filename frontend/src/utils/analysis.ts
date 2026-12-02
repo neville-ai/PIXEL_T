@@ -14,9 +14,21 @@ export function resolveApiBaseUrl(env: ApiBaseEnvironment): string {
 
 export const API_BASE_URL = resolveApiBaseUrl(import.meta.env);
 
+/** Detail validasi tambahan dari backend (aman, tanpa kredensial/objek terlarang). */
+export interface ApiErrorDetails {
+  decision?: string;
+  reason?: string;
+  anatomical_region?: string;
+  guidance?: string;
+  reasons?: string[];
+  error_category?: string;
+  attempts?: number;
+}
+
 interface ApiError {
   code: string;
   message: string;
+  details?: ApiErrorDetails;
 }
 
 interface ApiResponse<T> {
@@ -33,11 +45,13 @@ interface ApiResponse<T> {
  */
 export class ApiRequestError extends Error {
   readonly code: string;
+  readonly details?: ApiErrorDetails;
 
-  constructor(code: string, message: string) {
+  constructor(code: string, message: string, details?: ApiErrorDetails) {
     super(message);
     this.name = 'ApiRequestError';
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -203,6 +217,7 @@ async function authenticatedRequest<T>(
       throw new ApiRequestError(
         payload.error?.code ?? 'REQUEST_FAILED',
         payload.error?.message || 'Permintaan analisis gagal. Silakan coba lagi.',
+        payload.error?.details,
       );
     }
 
@@ -223,6 +238,7 @@ async function authenticatedRequest<T>(
     throw new ApiRequestError(
       payload.error?.code ?? 'REQUEST_FAILED',
       payload.error?.message || 'Permintaan analisis gagal. Silakan coba lagi.',
+      payload.error?.details,
     );
   }
 

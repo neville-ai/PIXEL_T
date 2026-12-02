@@ -54,9 +54,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [role, setRole] = useState<string | null>(null);
   const [accountStatus, setAccountStatus] = useState<string | null>(null);
   const isVerifyingRoleRef = useRef<boolean>(false);
+  const isSigningUpRef = useRef<boolean>(false);
 
   useEffect(() => {
     let isMounted = true;
+    let unsubscribeAuth: (() => void) | undefined;
 
     // --- Startup session reset (once per tab session) ---
     const alreadyReset = sessionStorage.getItem(STARTUP_RESET_KEY);
@@ -66,10 +68,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!isMounted) return;
         restoreSession();
       });
-      return;
+      return () => {
+        isMounted = false;
+        unsubscribeAuth?.();
+      };
     }
 
     restoreSession();
+    return () => {
+      isMounted = false;
+      unsubscribeAuth?.();
+    };
 
     function restoreSession() {
       getCurrentSession().then((initialSession) => {
@@ -132,11 +141,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         setLoading(false);
       });
-
-      return () => {
-        isMounted = false;
-        unsubscribe();
-      };
+      unsubscribeAuth = unsubscribe;
     }
   }, []);
 
@@ -217,24 +222,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     message?: string;
     requiresEmailConfirmation?: boolean;
   }> => {
-    const result = await registerUser(email, password, fullName, hospitalName, doctorSpecialty);
-    if (result.error) {
-      return { error: result.error };
+    if (isSigningUpRef.current) {
+      return { error: 'Permintaan pendaftaran sedang diproses. Mohon tunggu.' };
     }
+    isSigningUpRef.current = true;
+    try {
+      const result = await registerUser(email, password, fullName, hospitalName, doctorSpecialty);
+      if (result.error) {
+        return { error: result.error };
+      }
 
-    if (result.data?.session && result.data.user) {
-      setUser(result.data.user);
-      setSession(result.data.session);
-      const info = await fetchUserProfileStatus(result.data.user);
-      setRole(info?.role ?? 'doctor');
-      setAccountStatus(info?.accountStatus ?? 'pending');
-      return { message: 'Akun PIXEL-T Anda berhasil dibuat. Anda akan dapat mengakses aplikasi setelah akun disetujui oleh administrator rumah sakit.' };
+      if (result.data?.session && result.data.user) {
+        setUser(result.data.user);
+        setSession(result.data.session);
+        const info = await fetchUserProfileStatus(result.data.user);
+        setRole(info?.role ?? 'doctor');
+        setAccountStatus(info?.accountStatus ?? 'pending');
+        return { message: 'Akun PIXEL-T Anda berhasil dibuat. Anda akan dapat mengakses aplikasi setelah akun disetujui oleh administrator rumah sakit.' };
+      }
+
+      return {
+        message: 'Pendaftaran akun PIXEL-T Anda telah diproses dan sedang menunggu persetujuan administrator rumah sakit.',
+        requiresEmailConfirmation: true,
+      };
+    } finally {
+      isSigningUpRef.current = false;
     }
-
-    return {
-      message: 'Pendaftaran akun PIXEL-T Anda telah diproses dan sedang menunggu persetujuan administrator rumah sakit.',
-      requiresEmailConfirmation: true,
-    };
   };
 
   const signOut = async (): Promise<void> => {

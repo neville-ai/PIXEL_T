@@ -6,20 +6,30 @@ logger = logging.getLogger(__name__)
 
 
 class APIError(Exception):
-    """Custom application exception with structured error envelope."""
-    def __init__(self, code="BAD_REQUEST", message="Invalid request.", status_code=400):
+    """Custom application exception with structured error envelope.
+
+    ``details`` is an optional structured payload (e.g. a safe, non-sensitive
+    explanation or guidance) that travels alongside ``code``/``message`` so the
+    frontend can show actionable feedback without parsing free-form text.
+    """
+
+    def __init__(self, code="BAD_REQUEST", message="Invalid request.", status_code=400, details=None):
         super().__init__(message)
         self.code = code
         self.message = message
         self.status_code = status_code
+        self.details = details
 
     def to_dict(self):
+        error = {
+            "code": self.code,
+            "message": self.message,
+        }
+        if self.details is not None:
+            error["details"] = self.details
         return {
             "success": False,
-            "error": {
-                "code": self.code,
-                "message": self.message
-            }
+            "error": error,
         }
 
 

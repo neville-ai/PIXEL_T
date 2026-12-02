@@ -16,5 +16,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Playwright specs live in Frontend/e2e and are run by `npm run test:e2e`
+    // against a real browser, not by Vitest/jsdom.
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
   },
 });

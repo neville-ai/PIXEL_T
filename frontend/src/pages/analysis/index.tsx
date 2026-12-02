@@ -63,7 +63,7 @@ const PIPELINE_SPECS: ReadonlyArray<{ label: string; value: string }> = [
 const NEXT_STEPS: ReadonlyArray<{ title: string; body: string }> = [
   {
     title: 'Image format validation',
-    body: 'The system checks the file format (JPG, JPEG, PNG), the 10 MB size limit, the decoded image dimensions, and the integrity of the colonoscopy image buffer before it is sent to the inference service.',
+    body: 'The system checks the file format (JPG, JPEG, PNG), the 10 MB size limit, the decoded image dimensions, and the integrity of the image. Orientation and color mode are normalized once before validation and inference.',
   },
   {
     title: 'U-Net segmentation & Grad-CAM',
@@ -129,10 +129,47 @@ function formatStep(step: string): string {
   return step.replace(/_/g, ' ');
 }
 
+/**
+ * Status validasi eksplisit. File terpilih TIDAK sama dengan validasi final.
+ *
+ * - `selected`    : lolos cek format/dimensi lokal, belum divalidasi backend.
+ * - `uploading`   : technical + Layer 1 (+ Layer 2 hanya jika UNCERTAIN)
+ *                   sedang berjalan; tombol wajib nonaktif.
+ * - `accepted`    : backend mengonfirmasi final ACCEPT (202).
+ * - `rejected`    : REJECT domain — pengguna harus mengganti gambar.
+ * - `uncertain`   : UNCERTAIN / Gemini ERROR — fail-closed, tombol nonaktif.
+ * - `retryable`   : error layanan sementara — boleh mencoba ulang gambar sama.
+ */
+type ValidationOutcome =
+  | 'no_file'
+  | 'local_validating'
+  | 'local_invalid'
+  | 'selected'
+  | 'uploading'
+  | 'accepted'
+  | 'rejected'
+  | 'uncertain'
+  | 'retryable';
+
+function isRetryableUploadError(code: unknown, error: unknown): boolean {
+  if (typeof code !== 'string') return error instanceof TypeError;
+  if (code === 'REQUEST_TIMEOUT') return true;
+  if (code === 'INTERNAL_ERROR' || code === 'STORAGE_ERROR' || code === 'DATABASE_ERROR') return true;
+  if (code === 'QUEUE_FULL') return true;
+  return /^HTTP_5\d\d$/.test(code);
+}
+
 export const NewAnalysis: React.FC = () => {
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const validationRun = useRef(0);
+  // Generasi submit: inkreman saat file diganti/dihapus supaya respons
+  // createAnalysis dari file lama tidak menimpa status file baru.
+  const submissionRun = useRef(0);
+  // Synchronous submission lock: React state (isUploading) is not updated
+  // synchronously, so a rapid double-click could otherwise pass the guard
+  // twice and create two analyses (Stage 4.7 duplicate-submission fix).
+  const submittingRef = useRef(false);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [validationError, setValidationError] = useState('');
@@ -140,6 +177,8 @@ export const NewAnalysis: React.FC = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  /** Satu-satunya sumber keputusan UI untuk status + tombol START ANALYSIS. */
+  const [outcome, setOutcome] = useState<ValidationOutcome>('no_file');
   /** analysis_id dari respons 202; null sampai backend menerima unggahan. */
   const [acceptedId, setAcceptedId] = useState<string | null>(null);
   /** Snapshot progres GET terbaru; field hilang = belum tersedia (tidak dikarang). */
@@ -191,13 +230,9 @@ export const NewAnalysis: React.FC = () => {
         return;
       }
       inFlight = true;
-      const pollStart = performance.now();
       pollCount++;
       try {
-        console.debug(`[CORRELATION] analysis_id=${acceptedId} stage=polling poll=${pollCount} start`);
         const detail = await getAnalysis(acceptedId);
-        const pollDur = performance.now() - pollStart;
-        console.debug(`[CORRELATION] analysis_id=${acceptedId} stage=polling poll=${pollCount} end duration_ms=${pollDur.toFixed(1)} status=${detail.analysis.status}`);
         if (cancelled) return;
         setProgress({
           current_step: detail.analysis.current_step,
@@ -258,14 +293,23 @@ export const NewAnalysis: React.FC = () => {
   const selectFile = async (selectedFile?: File) => {
     setServerError('');
     setValidationError('');
-    if (!selectedFile) return;
+    if (!selectedFile) {
+      setOutcome('no_file');
+      return;
+    }
     const run = ++validationRun.current;
+    submissionRun.current += 1;
     setFile(null);
     setIsValidating(true);
+    setOutcome('local_validating');
     let error = validateFile(selectedFile);
     if (!error) {
       try {
-        const decoded = await createImageBitmap(selectedFile);
+        // Stage 5.0: request EXIF-applied orientation so the early decode check
+        // reports the same dimensions the browser preview shows and the backend
+        // canonicalizer produces. Without this option some browsers decode the
+        // raw (unrotated) pixels while the <img> preview is rotated.
+        const decoded = await createImageBitmap(selectedFile, { imageOrientation: 'from-image' });
         if (decoded.width <= 0 || decoded.height <= 0) {
           error = 'Invalid image dimensions.';
         }
@@ -278,72 +322,166 @@ export const NewAnalysis: React.FC = () => {
     setValidationError(error || '');
     setFile(error ? null : selectedFile);
     setIsValidating(false);
+    setOutcome(error ? 'local_invalid' : 'selected');
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!file || isUploading || acceptedId) return;
+    if (!file || isUploading || acceptedId || submittingRef.current) return;
+    const run = submissionRun.current;
     setServerError('');
+    submittingRef.current = true;
     setIsUploading(true);
+    setOutcome('uploading');
     try {
       const created = await createAnalysis(file);
+      if (run !== submissionRun.current) return;
       // HTTP 202 hanya berisi analysis_id + status 'processing': pekerjaan
       // BELUM selesai, jadi tampilkan panel progres (polling) alih-alih
       // mengklaim hasil. Navigasi menunggu konfirmasi terminal backend.
+      setOutcome('accepted');
       setAcceptedId(created.analysis_id);
     } catch (error) {
+      if (run !== submissionRun.current) return;
       const code = (error as { code?: unknown } | null)?.code;
-      if (code === 'NOT_COLONOSCOPY_IMAGE') {
+      const details = (
+        error as {
+          details?: {
+            guidance?: string;
+            reason?: string;
+            decision?: string;
+            error_category?: string;
+          };
+        } | null
+      )?.details;
+      // Susun pesan + petunjuk tindakan (jika ada) agar pengguna mendapat
+      // alasan jelas, bukan sekadar error generik. Pesan server dipertahankan
+      // sebagai bagian pertama agar kontrak B4 tetap terpenuhi.
+      const appendGuidance = (base: string): string => {
+        const parts = [base];
+        if (details?.guidance) parts.push(details.guidance);
+        if (details?.reason) parts.push(`Alasan: ${details.reason}`);
+        return parts.join(' ');
+      };
+      // Gemini ERROR/timeout/invalid response tidak boleh dibingkai sebagai
+      // kesalahan kualitas gambar. Fail-closed tetap, tetapi pesannya jujur.
+      const llmServiceError = details?.decision === 'ERROR' || Boolean(details?.error_category);
+
+      if (code === 'EMPTY_FILE') {
+        setOutcome('rejected');
+        setServerError('Berkas gambar kosong. Pilih berkas JPG, JPEG, atau PNG yang berisi citra.');
+      } else if (code === 'FILE_TOO_LARGE') {
+        setOutcome('rejected');
+        setServerError('Ukuran berkas melebihi batas 10 MB. Gunakan gambar yang lebih kecil.');
+      } else if (code === 'MISSING_FILE') {
+        setOutcome('rejected');
+        setServerError('Belum ada berkas gambar yang dipilih. Pilih gambar terlebih dahulu.');
+      } else if (code === 'INVALID_IMAGE') {
+        setOutcome('rejected');
         setServerError(
-          error instanceof Error
-            ? error.message
-            : 'Citra tidak sesuai dengan karakteristik citra kolonoskopi. Silakan unggah citra kolonoskopi yang valid.'
+          'Format berkas tidak didukung atau gambar tidak dapat dibaca. Unggah berkas JPG, JPEG, atau PNG yang valid.'
+        );
+      } else if (code === 'NOT_COLONOSCOPY_IMAGE') {
+        setOutcome('rejected');
+        setServerError(
+          appendGuidance(
+            error instanceof Error
+              ? error.message
+              : 'Citra tidak sesuai dengan karakteristik citra kolonoskopi. Silakan unggah citra kolonoskopi yang valid.'
+          )
         );
       } else if (code === 'UNCERTAIN_COLONOSCOPY_IMAGE') {
+        // UNCERTAIN dari Layer 1 maupun ERROR Layer 2 keduanya fail-closed.
+        setOutcome('uncertain');
+        if (llmServiceError) {
+          setServerError(
+            'Layanan verifikasi citra sedang tidak tersedia. Silakan coba lagi beberapa saat.'
+          );
+        } else {
+          setServerError(
+            appendGuidance(
+              error instanceof Error
+                ? error.message
+                : 'Validasi citra belum dapat diselesaikan. Silakan coba lagi beberapa saat.'
+            )
+          );
+        }
+      } else if (isRetryableUploadError(code, error)) {
+        // Service unavailable (503/network/timeout/queue) — do not blame the image.
+        setOutcome('retryable');
         setServerError(
-          error instanceof Error
-            ? error.message
-            : 'Validasi citra belum dapat diselesaikan. Silakan coba lagi beberapa saat.'
+          code === 'QUEUE_FULL'
+            ? QUEUE_FULL_MESSAGE
+            : 'Layanan analisis sedang tidak tersedia. Silakan coba lagi beberapa saat.'
         );
-      } else if (code === 'QUEUE_FULL') {
-        setServerError(QUEUE_FULL_MESSAGE);
       } else {
+        setOutcome('retryable');
         setServerError(
           error instanceof Error ? error.message : 'Image upload failed. Please try again.'
         );
       }
     } finally {
+      submittingRef.current = false;
       setIsUploading(false);
     }
   };
 
   const removeSelectedFile = () => {
     validationRun.current += 1;
+    submissionRun.current += 1;
     setFile(null);
     setIsValidating(false);
     setValidationError('');
     setServerError('');
+    setOutcome('no_file');
   };
 
   /**
-   * Baris status mengikuti referensi. Semua nilai diturunkan dari state
-   * sesungguhnya — tidak ada teks kemajuan yang dikarang.
+   * Baris status dan tombol START ANALYSIS berasal dari SATU sumber: `outcome`.
+   * File terpilih saja tidak pernah dianggap "ready for inference".
+   *
+   * Urutan prioritas:
+   *   1. Sedang mengunggah / memvalidasi backend → tombol nonaktif
+   *   2. Sedang memvalidasi format lokal → tombol nonaktif
+   *   3. REJECT / UNCERTAIN(Gemini ERROR) → blokir, bukan "ready"
+   *   4. Error layanan sementara → pesan retry, tombol boleh aktif
+   *   5. File lolos cek lokal → "validation required", belum final ACCEPT
    */
-  const statusMessage = isUploading
-    ? 'Uploading image to the inference service...'
-    : isValidating
-      ? 'Validating selected image file...'
-      : file
-        ? 'Image file ready for inference.'
-        : 'Awaiting colonoscopy image files...';
+  const isValidationBlocked = outcome === 'rejected' || outcome === 'uncertain';
 
-  const statusHint = isUploading
-    ? 'Please keep this tab open until the upload completes'
-    : isValidating
-      ? 'Checking format, size, and image dimensions'
-      : file
-        ? 'Ready to begin inference'
-        : 'Select an image file first to begin inference';
+  const statusMessage =
+    outcome === 'uploading'
+      ? 'Uploading image to the inference service...'
+      : outcome === 'local_validating'
+        ? 'Validating selected image file...'
+        : outcome === 'rejected'
+          ? 'Validation failed. Select a different image or try again.'
+          : outcome === 'uncertain'
+            ? 'Validation could not be completed. Select a different image or try again.'
+            : outcome === 'retryable'
+              ? 'Upload failed. You can retry with the same image.'
+              : outcome === 'accepted'
+                ? 'Image accepted. Analysis is starting.'
+                : outcome === 'selected'
+                  ? 'File selected. Validation is required before analysis.'
+                  : 'Awaiting colonoscopy image files...';
+
+  const statusHint =
+    outcome === 'uploading'
+      ? 'Please keep this tab open until validation and upload complete'
+      : outcome === 'local_validating'
+        ? 'Checking format, size, and image dimensions'
+        : outcome === 'rejected'
+          ? 'Upload a valid colonoscopy image to continue'
+          : outcome === 'uncertain'
+            ? 'Image analysis is blocked until validation succeeds'
+            : outcome === 'retryable'
+              ? 'The service is temporarily unavailable; you can retry'
+              : outcome === 'accepted'
+                ? 'Final validation ACCEPT confirmed'
+                : outcome === 'selected'
+                  ? 'Press START ANALYSIS to validate this image'
+                  : 'Select an image file first to begin inference';
 
   // Hanya angka backend yang valid (integer 0–100) yang dirender; selain itu
   // panel menampilkan fase/status yang tersedia tanpa persentase karangan.
@@ -353,7 +491,14 @@ export const NewAnalysis: React.FC = () => {
       ? progress.current_step
       : null;
 
-  const startDisabled = !file || isUploading || isValidating || acceptedId !== null;
+  // START ANALYSIS dinonaktifkan jika:
+  //   - belum ada file terpilih
+  //   - sedang validasi lokal / backend (termasuk Gemini untuk UNCERTAIN)
+  //   - analisis sudah diterima backend (202)
+  //   - hasil validasi final REJECT atau UNCERTAIN/ERROR (fail-closed)
+  // Error layanan sementara (503/timeout/queue) tetap bisa dicoba ulang.
+  const startDisabled =
+    !file || isUploading || isValidating || acceptedId !== null || isValidationBlocked;
 
   return (
     <div className="space-y-6">
@@ -433,7 +578,7 @@ export const NewAnalysis: React.FC = () => {
             </div>
           </div>
 
-          {percent !== null && (
+          {percent !== null ? (
             <div className="space-y-1.5">
               <div
                 role="progressbar"
@@ -444,7 +589,7 @@ export const NewAnalysis: React.FC = () => {
                 className="h-2 w-full max-w-md overflow-hidden rounded-full bg-neutral-200 dark:bg-dark-elevated"
               >
                 <div
-                  className="h-full rounded-full bg-accent-700 dark:bg-accent-500 transition-all"
+                  className="h-full rounded-full bg-accent-700 dark:bg-accent-500 transition-all duration-300"
                   style={{ width: `${percent}%` }}
                 />
               </div>
@@ -452,23 +597,52 @@ export const NewAnalysis: React.FC = () => {
                 {percent}%
               </p>
             </div>
+          ) : (
+            <div className="space-y-1.5">
+              <div
+                aria-hidden="true"
+                className="h-2 w-full max-w-md overflow-hidden rounded-full bg-neutral-200 dark:bg-dark-elevated"
+              >
+                <div className="h-full w-2/5 animate-pulse rounded-full bg-accent-600/60 dark:bg-accent-500/60" />
+              </div>
+              <p className="text-xs text-neutral-600 dark:text-dark-textMuted">
+                Preparing analysis progress. This may take a moment.
+              </p>
+            </div>
           )}
 
-          {step ? (
+          {step && (
             <p className="text-xs text-neutral-600 dark:text-dark-textMuted">
               <span className="font-semibold uppercase tracking-wide">
                 Current phase: {formatStep(step)}
               </span>
             </p>
-          ) : percent === null ? (
-            <p className="text-xs text-neutral-600 dark:text-dark-textMuted">
-              Preparing analysis progress. This may take a moment.
-            </p>
-          ) : null}
+          )}
 
           {progressNotice && (
             <p className="text-xs text-neutral-600 dark:text-dark-textMuted">{progressNotice}</p>
           )}
+
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-neutral-100 dark:border-dark-border">
+            <Link to="/history">
+              <Button type="button" variant="outline" size="sm">
+                Lihat di Riwayat (History)
+              </Button>
+            </Link>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setAcceptedId(null);
+                setFile(null);
+                setProgress(null);
+                setProgressNotice('');
+              }}
+            >
+              Mulai Analisis Lain
+            </Button>
+          </div>
         </section>
       ) : (
       <form className="space-y-5" onSubmit={handleSubmit}>

@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { Activity, AlertCircle, ArrowLeft, History as HistoryIcon, ImageOff, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, History as HistoryIcon, ImageOff, Loader2, RefreshCw } from 'lucide-react';
 import { getAnalysis, type AnalysisDetail, type AnalysisStatus } from '@/utils/analysis';
 
 const POLL_INTERVAL_MS = 5000;
-const MAX_POLL_ATTEMPTS = 12;
+const MAX_POLL_ATTEMPTS = 60;
 
 interface ImagePanelProps {
   title: string;
@@ -69,7 +69,36 @@ export const AnalysisResult: React.FC = () => {
   const [analysis, setAnalysis] = useState<AnalysisDetail | null>(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  const executeFetch = useCallback(async (targetId: string, isManual = false) => {
+    if (isManual) setIsRefreshing(true);
+    try {
+      const result = await getAnalysis(targetId);
+      setAnalysis((previous) => {
+        const previousUrl = previous?.analysis.status === 'processing'
+          && result.analysis.status === 'processing'
+          ? previous.input.original_image_url
+          : null;
+        return previousUrl
+          ? { ...result, input: { ...result.input, original_image_url: previousUrl } }
+          : result;
+      });
+      setError('');
+      return result;
+    } catch (requestError: unknown) {
+      setError(requestError instanceof Error ? requestError.message : 'Unable to load this analysis.');
+      return null;
+    } finally {
+      if (isManual) setIsRefreshing(false);
+    }
+  }, []);
+
+  const handleManualRefresh = useCallback(async () => {
+    if (!id || isRefreshing) return;
+    await executeFetch(id, true);
+  }, [id, isRefreshing, executeFetch]);
 
   useEffect(() => {
     setAnalysis(null);
@@ -90,25 +119,11 @@ export const AnalysisResult: React.FC = () => {
       if (!active || requestInFlight) return;
       requestInFlight = true;
       try {
-        const result = await getAnalysis(id);
-        if (!active) return;
-        setAnalysis((previous) => {
-          const previousUrl = previous?.analysis.status === 'processing'
-            && result.analysis.status === 'processing'
-            ? previous.input.original_image_url
-            : null;
-          return previousUrl
-            ? { ...result, input: { ...result.input, original_image_url: previousUrl } }
-            : result;
-        });
-        setError('');
+        const result = await executeFetch(id);
+        if (!active || !result) return;
         if (result.analysis.status === 'processing' && pollAttempts < MAX_POLL_ATTEMPTS) {
           pollAttempts += 1;
           timeoutId = window.setTimeout(() => { void refresh(); }, POLL_INTERVAL_MS);
-        }
-      } catch (requestError: unknown) {
-        if (active) {
-          setError(requestError instanceof Error ? requestError.message : 'Unable to load this analysis.');
         }
       } finally {
         requestInFlight = false;
@@ -122,7 +137,7 @@ export const AnalysisResult: React.FC = () => {
       active = false;
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
     };
-  }, [id]);
+  }, [id, executeFetch]);
 
   const detail = analysis;
   const status = detail?.analysis.status;
@@ -160,7 +175,16 @@ export const AnalysisResult: React.FC = () => {
             {status && <Badge variant={statusVariant(status)}>{status}</Badge>}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void handleManualRefresh()}
+            disabled={isRefreshing || !id}
+            leftIcon={<RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />}
+          >
+            {isRefreshing ? 'Memperbarui...' : 'Perbarui'}
+          </Button>
           <Link to="/analysis/new">
             <Button variant="outline" size="sm">Analisis baru</Button>
           </Link>
@@ -221,16 +245,42 @@ export const AnalysisResult: React.FC = () => {
           </section>
 
           {status === 'processing' && (
-            <div role="status" className="flex items-start gap-3 border-l-4 border-accent-600 bg-accent-50 p-4 text-sm text-neutral-800 dark:bg-dark-surface dark:text-dark-text">
-              <Activity className="mt-0.5 h-4 w-4 shrink-0 text-accent-700 dark:text-accent-500" />
-              <p>Analysis is being processed.</p>
+            <div role="status" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4 border-accent-600 bg-accent-50 p-4 text-sm text-neutral-800 dark:bg-dark-surface dark:text-dark-text">
+              <div className="flex items-start gap-3">
+                <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-accent-700 dark:text-accent-500" />
+                <div>
+                  <p className="font-medium">Analysis is being processed.</p>
+                  <p className="text-xs text-neutral-600 dark:text-dark-textMuted mt-0.5">
+                    Pipeline inferensi AI sedang berjalan. Halaman ini memperbarui data secara berkala.
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleManualRefresh()}
+                disabled={isRefreshing}
+                leftIcon={<RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />}
+              >
+                {isRefreshing ? 'Memperbarui...' : 'Perbarui Status'}
+              </Button>
             </div>
           )}
 
           {status === 'failed' && (
-            <div role="alert" className="flex items-start gap-3 border-l-4 border-semantic-error bg-semantic-error/5 p-4 text-sm text-neutral-800 dark:text-dark-text">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-semantic-error" />
-              <p>{detail.analysis.error_message || 'Analysis could not be completed. Please try again.'}</p>
+            <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4 border-semantic-error bg-semantic-error/5 p-4 text-sm text-neutral-800 dark:text-dark-text">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-semantic-error" />
+                <div>
+                  <p className="font-semibold text-neutral-900 dark:text-dark-text">Analisis Gagal / Incomplete</p>
+                  <p className="mt-0.5">{detail.analysis.error_message || 'Analysis could not be completed. Please try again.'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Link to="/analysis/new">
+                  <Button variant="primary" size="sm">Coba Analisis Baru</Button>
+                </Link>
+              </div>
             </div>
           )}
 

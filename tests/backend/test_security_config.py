@@ -87,10 +87,10 @@ class TestSecretKeyValidation:
             cfg = get_config()
             assert cfg.__name__ == 'TestingConfig'
 
-        # Unknown env falls back to Development
+        # Unknown env raises RuntimeError (K-06: fail-fast, no silent downgrade)
         with patch.dict(os.environ, {'APP_ENV': 'staging'}):
-            cfg = get_config()
-            assert cfg.__name__ == 'DevelopmentConfig'
+            with pytest.raises(RuntimeError):
+                get_config()
 
 
 class TestDebugMode:

@@ -26,6 +26,7 @@ from typing import Any, Callable, Optional, Tuple
 from PIL import Image
 
 from src.core.errors import APIError
+from src.services.image_canonicalization import canonicalize_image
 
 from ai.inference.domain_validator import ColonoscopyDomainValidator, DomainDecision
 
@@ -115,16 +116,13 @@ class ImageValidationService:
         if declared_mime_type not in self.ALLOWED_MIME_TYPES:
             raise APIError("INVALID_IMAGE", "Only JPEG and PNG images are supported.", 400)
 
-        # Verify image integrity and force a full decode before storing the original.
+        # Verify image integrity before storing the original.
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("error", Image.DecompressionBombWarning)
                 with Image.open(io.BytesIO(file_bytes)) as image:
                     raw_format = (image.format or "").upper()
                     image.verify()
-                with Image.open(io.BytesIO(file_bytes)) as image:
-                    image.load()
-                    width, height = image.size
         except Exception:
             raise APIError("INVALID_IMAGE", "Uploaded file is not a valid or readable image.", 400)
 
@@ -140,10 +138,34 @@ class ImageValidationService:
         if declared_mime_type != mime_type:
             raise APIError("INVALID_IMAGE", "Declared MIME type does not match image content.", 400)
 
-        if width <= 0 or height <= 0:
+        # Stage 5.0 — one canonical representation for every consumer.
+        # The returned bytes are the exact buffer handed to Layer 1, Layer 2,
+        # storage and the AI pipeline, so EXIF orientation / alpha compositing
+        # cannot be applied twice (or only in one component).
+        try:
+            canonical = canonicalize_image(file_bytes, raw_format)
+        except Exception:
+            raise APIError("INVALID_IMAGE", "Uploaded file is not a valid or readable image.", 400)
+
+        if canonical.width <= 0 or canonical.height <= 0:
             raise APIError("INVALID_IMAGE", "Image dimensions must be positive integers.", 400)
 
-        return file_bytes, mime_type, extension, width, height
+        logger.info(
+            "[IMAGE_CANONICALIZATION] source_mode=%s exif_orientation=%s reencoded=%s "
+            "size=%sx%s",
+            canonical.source_mode,
+            canonical.exif_orientation,
+            canonical.reencoded,
+            canonical.width,
+            canonical.height,
+        )
+        return (
+            canonical.data,
+            canonical.mime_type,
+            canonical.extension,
+            canonical.width,
+            canonical.height,
+        )
 
     def validate_domain(
         self, file_bytes: bytes, analysis_id: str = "", user_id: str = ""
@@ -173,13 +195,127 @@ class ImageValidationService:
                 "NOT_COLONOSCOPY_IMAGE",
                 domain_result.message or "Citra tidak sesuai dengan karakteristik citra kolonoskopi. Silakan unggah citra kolonoskopi yang valid.",
                 400,
+                details={
+                    "decision": "REJECT",
+                    "reasons": [r[:300] for r in (domain_result.reasons or [])[:5]],
+                    "guidance": "Citra tidak memenuhi karakteristik citra kolonoskopi (usus besar). Silakan unggah ulang citra kolonoskopi asli dari usus besar.",
+                },
             )
         if domain_result.decision == DomainDecision.UNCERTAIN:
             raise APIError(
                 "UNCERTAIN_COLONOSCOPY_IMAGE",
                 domain_result.message or "Sistem tidak dapat memastikan bahwa citra ini adalah kolonoskopi. Silakan unggah citra yang lebih jelas.",
                 400,
+                details={
+                    "decision": "UNCERTAIN",
+                    "reasons": [r[:300] for r in (domain_result.reasons or [])[:5]],
+                    "guidance": "Validasi belum dapat memastikan citra kolonoskopi. Coba unggah ulang citra dengan pencahayaan yang lebih merata.",
+                },
             )
+
+    def validate_two_layer(
+        self,
+        file_bytes: bytes,
+        mime_type: str,
+        analysis_id: str = "",
+        user_id: str = "",
+    ) -> bool:
+        """Two-layer domain validation for the upload flow.
+
+        Returns ``True`` only when a backend gate actually ran and passed;
+        ``False`` when validation is entirely disabled by configuration.
+        The upload path uses this value as the sole source of the internal
+        ``domain_accepted`` job token, so a skipped gate cannot authorize the
+        pipeline's UNCERTAIN bypass.
+
+        Layer 1: Heuristic gate (ColonoscopyDomainValidator)
+          - REJECT: Hard reject immediately (NOT_COLONOSCOPY_IMAGE).
+            Gemini is NOT called.
+          - UNCERTAIN:
+            * If LLM validation enabled: escalate to Gemini secondary verification.
+              If Gemini PASS (verified colonoscopy of colon/cecum/rectum):
+                returns None (image rescued as verified colonoscopy).
+              If Gemini REJECT: raises NOT_COLONOSCOPY_IMAGE.
+              If Gemini UNCERTAIN/ERROR/timeout: raises UNCERTAIN_COLONOSCOPY_IMAGE (fail-closed).
+            * If LLM validation disabled:
+              Raises UNCERTAIN_COLONOSCOPY_IMAGE (fail-closed).
+          - ACCEPT:
+            * Returns True immediately — Gemini is NOT called regardless of
+              LLM validation configuration. The heuristic gate is the
+              authoritative colonoscopy domain classifier; a high-confidence
+              ACCEPT result does not need a secondary LLM confirmation.
+              This eliminates false rejections caused by Gemini network
+              failures or quota exhaustion for images the heuristic already
+              accepted with high confidence.
+
+        Contract (Two-Layer Gate):
+          Layer 1 ACCEPT  → proceed to analysis WITHOUT Gemini.
+          Layer 1 UNCERTAIN → escalate to Gemini (fail-closed).
+          Layer 1 REJECT  → hard stop (NOT_COLONOSCOPY_IMAGE).
+        """
+        if not self.is_domain_validation_enabled:
+            if self.is_llm_validation_enabled:
+                # Layer-1 heuristic disabled, but the LLM gate ran and passed.
+                self.validate_llm(file_bytes, mime_type, analysis_id=analysis_id, user_id=user_id)
+                return True
+            # Both gates skipped by configuration: fail closed — no trusted
+            # backend evidence that this image was accepted.
+            return False
+
+        domain_result = self.domain_validator.validate_bytes(file_bytes)
+        feature_summary = ", ".join(
+            f"{k}={v:.4f}" for k, v in sorted(domain_result.metrics.items())
+        )
+        logger.info(
+            f"[DOMAIN] analysis_id={analysis_id} user_id={user_id} "
+            f"decision={domain_result.decision.value} "
+            f"confidence={domain_result.confidence:.4f} "
+            f"reasons={'; '.join(domain_result.reasons)} "
+            f"features={{{feature_summary}}}"
+        )
+
+        if domain_result.decision == DomainDecision.REJECT:
+            raise APIError(
+                "NOT_COLONOSCOPY_IMAGE",
+                domain_result.message or "Citra tidak sesuai dengan karakteristik citra kolonoskopi. Silakan unggah citra kolonoskopi yang valid.",
+                400,
+                details={
+                    "decision": "REJECT",
+                    "reasons": [r[:300] for r in (domain_result.reasons or [])[:5]],
+                    "guidance": "Citra tidak memenuhi karakteristik citra kolonoskopi (usus besar). Silakan unggah ulang citra kolonoskopi asli dari usus besar.",
+                },
+            )
+
+        if domain_result.decision == DomainDecision.UNCERTAIN:
+            if not self.is_llm_validation_enabled:
+                raise APIError(
+                    "UNCERTAIN_COLONOSCOPY_IMAGE",
+                    domain_result.message or "Sistem tidak dapat memastikan bahwa citra ini adalah kolonoskopi. Silakan unggah citra yang lebih jelas.",
+                    400,
+                    details={
+                        "decision": "UNCERTAIN",
+                        "reasons": [r[:300] for r in (domain_result.reasons or [])[:5]],
+                        "guidance": "Validasi belum dapat memastikan citra kolonoskopi. Coba unggah ulang citra dengan pencahayaan yang lebih merata.",
+                    },
+                )
+            logger.info(
+                f"[DOMAIN_ESCALATE] analysis_id={analysis_id} user_id={user_id} "
+                "heuristic=UNCERTAIN -> escalating to Gemini secondary verification."
+            )
+            self.validate_llm(file_bytes, mime_type, analysis_id=analysis_id, user_id=user_id)
+            return True
+
+        # domain_result.decision == DomainDecision.ACCEPT
+        # Layer 1 ACCEPT: image passes the colonoscopy domain gate.
+        # Gemini is NOT called — the heuristic ACCEPT is the final gate decision.
+        # Calling Gemini for ACCEPT images causes false rejections when Gemini
+        # has network/quota failures on images that were already classified
+        # correctly by the heuristic.
+        logger.info(
+            f"[DOMAIN] analysis_id={analysis_id} user_id={user_id} "
+            "heuristic=ACCEPT -> proceeding without Gemini (Layer 1 ACCEPT contract)."
+        )
+        return True
 
     def validate_llm(
         self,
@@ -191,8 +327,15 @@ class ImageValidationService:
         """Secondary LLM domain verification (Gemini Gate), fail-closed.
 
         Only runs when LLM validation is enabled. REJECT raises
-        NOT_COLONOSCOPY_IMAGE; ERROR/failure raises
+        NOT_COLONOSCOPY_IMAGE; UNCERTAIN / ERROR / failure raises
         UNCERTAIN_COLONOSCOPY_IMAGE.
+
+        Stage 2.2: ``validate_with_llm`` already validates the controlled
+        response structure (decision, anatomical_region, is_colonoscopy,
+        confidence, visual_evidence, reason) and maps malformed / inconsistent
+        / ambiguous responses to a fail-closed status. This method re-checks
+        the minimal status contract before applying the decision so no
+        malformed decision object can ever be treated as an upload PASS.
         """
         if not self.is_llm_validation_enabled:
             return
@@ -213,33 +356,76 @@ class ImageValidationService:
         except (ImportError, RuntimeError):
             pass
 
-        llm_result = validator_fn(
-            image_bytes=image_bytes,
-            mime_type=mime_type,
-            client=self._llm_client,
-            model_name=model_name,
-            min_confidence=min_conf,
-            timeout_s=timeout_s,
-        )
+        try:
+            llm_result = validator_fn(
+                image_bytes=image_bytes,
+                mime_type=mime_type,
+                client=self._llm_client,
+                model_name=model_name,
+                min_confidence=min_conf,
+                timeout_s=timeout_s,
+            )
+        except Exception as exc:  # noqa: BLE001 - fail-closed contract
+            # Stage 5: a crashing validator must not surface as HTTP 500 (which
+            # the frontend cannot distinguish from a user-image error). Hold the
+            # image with the same fail-closed UNCERTAIN contract. Never log
+            # payloads or secrets, only the exception type.
+            logger.error(
+                "[LLM_DOMAIN] analysis_id=%s user_id=%s validator_exception type=%s "
+                "(fail-closed)",
+                analysis_id,
+                user_id,
+                type(exc).__name__,
+            )
+            raise APIError(
+                "UNCERTAIN_COLONOSCOPY_IMAGE",
+                MSG_LLM_SERVICE_ERROR,
+                400,
+                details={
+                    "decision": "ERROR",
+                    "error_category": "validator_exception",
+                    "guidance": "Layanan verifikasi citra sedang tidak tersedia. Silakan coba lagi beberapa saat.",
+                },
+            ) from exc
 
-        logger.info(
-            f"[LLM_DOMAIN] analysis_id={analysis_id} user_id={user_id} "
-            f"status={llm_result.status} image_type={llm_result.image_type} "
-            f"confidence={llm_result.confidence:.4f} ok={llm_result.ok}"
-        )
-
-        if llm_result.status == "REJECT":
+        if llm_result is not None and llm_result.status == "REJECT":
             raise APIError(
                 "NOT_COLONOSCOPY_IMAGE",
                 "Citra tidak sesuai dengan karakteristik citra kolonoskopi. Silakan unggah citra kolonoskopi yang valid.",
                 400,
+                details={
+                    "decision": "REJECT",
+                    "reason": (getattr(llm_result, "reason", None) or "")[:300],
+                    "anatomical_region": getattr(llm_result, "anatomical_region", None) or "",
+                    "guidance": "Citra tidak termasuk wilayah usus besar (colon, cecum, rectum) yang ditetapkan sebagai domain validasi. Silakan unggah ulang citra kolonoskopi asli dari usus besar.",
+                },
             )
-        if not llm_result.ok or llm_result.status == "ERROR":
+
+        # Defense in depth (Stage 2.2): the delegated validator already validates
+        # the controlled response structure and maps malformed / inconsistent /
+        # ambiguous responses to a fail-closed status. Any status other than
+        # PASS (UNCERTAIN, ERROR, or a malformed decision object) fails closed.
+        if llm_result is None or llm_result.status != "PASS" or not getattr(llm_result, "ok", False):
             raise APIError(
                 "UNCERTAIN_COLONOSCOPY_IMAGE",
                 MSG_LLM_SERVICE_ERROR,  # B5: konstanta terpusat di llm_image_validator.py
                 400,
+                details={
+                    "decision": getattr(llm_result, "status", "ERROR") if llm_result else "ERROR",
+                    "reason": getattr(llm_result, "reason", None) or "",
+                    "anatomical_region": getattr(llm_result, "anatomical_region", None) or "",
+                    "error_category": getattr(llm_result, "error_category", "") or "",
+                    "attempts": int(getattr(llm_result, "attempts", 0) or 0),
+                    "guidance": "Layanan verifikasi citra sedang tidak tersedia. Silakan coba lagi beberapa saat.",
+                },
             )
+
+        logger.info(
+            f"[LLM_DOMAIN] analysis_id={analysis_id} user_id={user_id} "
+            f"status={llm_result.status} image_type={llm_result.image_type} "
+            f"anatomical_region={getattr(llm_result, 'anatomical_region', '')} "
+            f"confidence={llm_result.confidence:.4f} ok={llm_result.ok}"
+        )
 
     @staticmethod
     def require_domain_accept(file_bytes: bytes) -> None:
